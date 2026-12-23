@@ -67,7 +67,8 @@ these and not another copy.
 
 | Who | Can do |
 | --- | --- |
-| Anyone | Look up one parcel at a time, and see counter hours, slots and announcements |
+| Anyone | See counter hours, slots and announcements |
+| Anyone with a tracking number | See that parcel and its booking |
 | A phone that booked | Change or cancel its own booking |
 | Staff | Everything on the staff website |
 | Nobody, except in the console | Change the staff list |
@@ -79,6 +80,8 @@ Publish them in this order, in the
    the rules are on.
 2. **Authentication → Sign-in method**: turn on **Anonymous**. Students still
    never see a login. It lets the rules tell which phone made a booking.
+   Do the remaining steps after the counter closes. A booking made earlier that
+   day has no owner on record, so only staff could cancel it.
 3. **Firestore → `staf`**: each staff member needs a document whose **ID is
    their account's User UID** (from Authentication → Users), with the same
    `emel`, `nama` and `staf_id` as their existing one. Without it, they are
@@ -91,8 +94,10 @@ Publish them in this order, in the
 
 To undo, open the history on the same Rules page and publish the earlier one.
 
-The rules stop anyone downloading the list of names, but someone patient could
-still look parcels up one by one, because students have no login.
+A tracking number works like a password: the app tells the database which
+numbers it looked up (`carian`), and the rules only show those parcels. So the
+list of names cannot be downloaded, but anyone who has someone's tracking number
+can see and book that parcel, as at the counter.
 
 To test the rules with the real booking code (needs Node, Java 21 and Chrome):
 

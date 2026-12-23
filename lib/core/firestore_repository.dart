@@ -14,7 +14,8 @@ typedef _Json = Map<String, dynamic>;
 ///
 /// Bookings also carry the links that `firebase/firestore.rules` checks:
 /// `janji_dok` on the parcel and slot, `pelajar`, `bungkusan_dok` and
-/// `slot_dok` on the booking. The staff website ignores them.
+/// `slot_dok` on the booking. `carian` holds the tracking numbers each phone
+/// has looked up. The staff website ignores all of these.
 class FirestoreRepository extends ParcelRepository {
   FirestoreRepository({FirebaseFirestore? firestore})
       : _db = firestore ?? FirebaseFirestore.instance;
@@ -37,20 +38,15 @@ class FirestoreRepository extends ParcelRepository {
   @override
   Stream<ParcelView?> watchParcel(String trackingNo) {
     // Staff edits are saved as typed, so also look for the number unchanged.
-    final numbers = {normaliseTracking(trackingNo), trackingNo.trim()};
-    final parcels = _parcels
-        .where('no_pengesanan', whereIn: numbers.toList())
-        .limit(1)
-        .snapshots();
+    final numbers =
+        {normaliseTracking(trackingNo), trackingNo.trim()}.toList();
 
     return Stream.multi((out) {
       StreamSubscription<Object?>? bookingSub;
 
-      final parcelSub = parcels.listen((snapshot) {
+      final parcelSub = _parcelNumbered(numbers).listen((parcel) {
         bookingSub?.cancel();
         bookingSub = null;
-        final parcel =
-            snapshot.docs.isEmpty ? null : _parcel(snapshot.docs.first);
         if (parcel == null || parcel.status != ParcelStatus.booked) {
           out.add(
               parcel == null ? null : ParcelView.of(parcel, null, now()));
@@ -67,6 +63,50 @@ class FirestoreRepository extends ParcelRepository {
         await parcelSub.cancel();
       };
     });
+  }
+
+  Stream<Parcel?> _parcelNumbered(List<String> numbers) => Stream.multi((out) {
+        final found = numbers.length == 1
+            ? _parcels.where('no_pengesanan', isEqualTo: numbers.single)
+            : _parcels.where('no_pengesanan', whereIn: numbers);
+        StreamSubscription<Object?>? parcels;
+
+        void listen({required bool asked}) {
+          parcels = found.limit(1).snapshots().listen(
+            (snapshot) => out.add(
+                snapshot.docs.isEmpty ? null : _parcel(snapshot.docs.first)),
+            onError: (Object error, StackTrace trace) async {
+              try {
+                // The rules only show a parcel to a phone that has said which
+                // number it is looking for.
+                if (!asked &&
+                    error is FirebaseException &&
+                    error.code == 'permission-denied' &&
+                    await _ask(numbers)) {
+                  if (out.hasListener) listen(asked: true);
+                  return;
+                }
+                out.addError(error, trace);
+              } catch (error, trace) {
+                out.addError(error, trace);
+              }
+            },
+          );
+        }
+
+        listen(asked: false);
+        out.onCancel = () => parcels?.cancel();
+      });
+
+  Future<bool> _ask(List<String> numbers) async {
+    final student = await _student();
+    if (student == null) return false;
+    // A transaction fails when offline. A plain save would wait forever.
+    await _db.runTransaction((tx) async => tx.set(
+        _db.collection('carian').doc(student),
+        {'no': FieldValue.arrayUnion(numbers)},
+        SetOptions(merge: true)));
+    return true;
   }
 
   Stream<Appointment?> _watchBooking(Parcel parcel) {
@@ -199,7 +239,7 @@ class FirestoreRepository extends ParcelRepository {
         // thrown inside a transaction loses its type.
         BookingProblem? problem;
         var bookingRef = newRef;
-        await _transact((tx) async {
+        await _transact(parcel, (tx) async {
           problem = null;
           bookingRef = newRef;
           final parcelDoc = await tx.get(parcelRef);
@@ -286,7 +326,7 @@ class FirestoreRepository extends ParcelRepository {
             ? await _slotRefAt(appointment.time, today)
             : null;
 
-        await _transact((tx) async {
+        await _transact(parcel, (tx) async {
           final bookingDoc = await tx.get(bookingRef);
           // Already cancelled, perhaps by an earlier try that did go through.
           // Freeing a place again would take it from another student.
@@ -311,19 +351,44 @@ class FirestoreRepository extends ParcelRepository {
   /// Runs [write], again if needed. When someone else changes the same slot or
   /// parcel first, the security rules see a write based on old data and refuse
   /// it. A new try reads the new data. A real refusal just repeats.
-  Future<void> _transact(Future<void> Function(Transaction tx) write) async {
+  Future<void> _transact(
+      Parcel parcel, Future<void> Function(Transaction tx) write) async {
     for (var tries = 1;; tries++) {
+      // In a browser, an error thrown inside a transaction loses its type.
+      FirebaseException? inside;
       try {
-        return await _db.runTransaction(write);
-      } on FirebaseException catch (error) {
-        if (error.code != 'permission-denied' || tries == 3) rethrow;
+        return await _db.runTransaction((tx) async {
+          inside = null;
+          try {
+            await write(tx);
+          } on FirebaseException catch (error) {
+            inside = error;
+            rethrow;
+          }
+        });
+      } catch (error) {
+        final cause = inside ?? error;
+        if (cause is! FirebaseException ||
+            cause.code != 'permission-denied' ||
+            tries == 3) {
+          throw cause;
+        }
+        // The parcel may have been on screen since before the rules asked.
+        await _ask([parcel.trackingNo]);
       }
     }
   }
 
-  /// The anonymous account of this phone, made at the first booking. The
-  /// security rules use it so that only this phone can change its bookings.
-  Future<String?> _student() async {
+  Future<String?>? _signIn;
+
+  /// The anonymous account of this phone, made when the security rules first
+  /// need it. They use it so that only this phone can change its bookings.
+  ///
+  /// Shared, so that several parcels loading at once make one account.
+  Future<String?> _student() =>
+      _signIn ??= _account().whenComplete(() => _signIn = null);
+
+  Future<String?> _account() async {
     final auth = FirebaseAuth.instanceFor(app: _db.app);
     final user = auth.currentUser ?? await auth.authStateChanges().first;
     if (user != null) return user.uid;

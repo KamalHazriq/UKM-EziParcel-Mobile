@@ -122,6 +122,7 @@ void _repeatNextSave() => globalContext.callMethod<JSAny?>(
         .toJS);
 
 void main() {
+  late _Device phone;
   late FirestoreRepository mine;
   late FirestoreRepository other;
   late _Device stranger;
@@ -133,7 +134,8 @@ void main() {
     FirebaseCoreWeb.registerWith(webPluginRegistrar);
     FirebaseAuthWeb.registerWith(webPluginRegistrar);
     FirebaseFirestoreWeb.registerWith(webPluginRegistrar);
-    mine = (await _device('mine')).repo;
+    phone = await _device('mine');
+    mine = phone.repo;
     other = (await _device('other')).repo;
     stranger = await _device('stranger');
     staff = await _device('staff');
@@ -245,6 +247,8 @@ void main() {
       'masa_jt': '10:00',
       'wakil_jt': 'NURUL AIN',
       'pelajar': 'someone-else',
+      'bungkusan_dok': 'B0142',
+      'slot_dok': 'semalam',
       'created_at': DateTime.now().subtract(const Duration(days: 2)),
     });
     await _put('bungkusan/B0142', {
@@ -260,6 +264,16 @@ void main() {
     await mine.book(stale.parcel, await slot('13:00'), collector: 'NURUL AIN');
     expect(await _read('janjitemu/lama'), isNull);
     expect(await _free('s13'), 1);
+  });
+
+  test('a number staff saved with spaces is found', () async {
+    await _put('bungkusan/B0150', {
+      'bungkusanID': 'B0150',
+      'no_pengesanan': 'spx 150',
+      'nama_bungkusan': 'NURUL AIN',
+      'status_bungkusan': 'Sedia Diambil',
+    });
+    expect((await view(mine, 'spx 150')).parcel.id, 'B0150');
   });
 
   test('hours and announcements load without signing in', () async {
@@ -372,8 +386,65 @@ void main() {
       for (final list in ['bungkusan', 'janjitemu', 'staf', 'lain']) {
         await expectLater(db.collection(list).get(), refused, reason: list);
       }
-      await expectLater(db.collection('bungkusan').limit(2).get(), refused);
-      expect((await db.collection('bungkusan').limit(1).get()).size, 1);
+      // One at a time, page by page.
+      final parcels = db.collection('bungkusan');
+      await expectLater(parcels.limit(1).get(), refused);
+      await expectLater(
+          parcels
+              .orderBy('no_pengesanan')
+              .startAfter(['A'])
+              .limit(1)
+              .get(),
+          refused);
+    });
+
+    test('open a parcel without its tracking number', () async {
+      await expectLater(db.doc('bungkusan/B0142').get(), refused);
+      await expectLater(
+          db
+              .collection('bungkusan')
+              .where('bungkusanID', isEqualTo: 'B0142')
+              .limit(1)
+              .get(),
+          refused);
+      final me = stranger.auth.currentUser!.uid;
+      await expectLater(
+          db.doc('carian/someone-else').set({
+            'no': ['SPX142']
+          }),
+          refused);
+      await db.doc('carian/$me').set({
+        'no': ['DHL145']
+      });
+      await expectLater(db.doc('bungkusan/B0142').get(), refused);
+      expect((await db.doc('bungkusan/B0145').get()).exists, isTrue);
+    });
+
+    test('follow a slot to a booking', () async {
+      final slot = await db.doc('slot_jt/s13').get();
+      expect(slot.data()!['janji_dok'], booking.docId);
+      await expectLater(
+          db.doc('janjitemu/${slot.data()!['janji_dok']}').get(), refused);
+    });
+
+    test('take over a booking from the previous version', () async {
+      await _put('janjitemu/lama', {
+        'bungkusanID': 'B0145',
+        'nama_bungkusan': 'NURUL AIN',
+        'masa_jt': '14:00',
+        'wakil_jt': 'NURUL AIN',
+        'created_at': DateTime.now(),
+      });
+      await _put('bungkusan/B0145', {
+        'bungkusanID': 'B0145',
+        'no_pengesanan': 'DHL145',
+        'nama_bungkusan': 'NURUL AIN',
+        'status_bungkusan': 'Sila Ambil',
+      });
+      final parcel = (await view(other, 'DHL145')).parcel;
+      await expectLater(other.book(parcel, await slot('14:00'), collector: 'X'),
+          failsWith(BookingProblem.denied));
+      expect(await _free('s14'), 1);
     });
 
     test('cancel or change a booking', () async {
@@ -459,6 +530,40 @@ void main() {
           db.doc('staf/${stranger.auth.currentUser!.uid}').set({'emel': 'x'}),
           refused);
     });
+  });
+
+  test('a booking cannot be dropped while keeping its place', () async {
+    final parcel = (await view(mine, 'SPX142')).parcel;
+    final booking =
+        await mine.book(parcel, await slot('13:00'), collector: 'A');
+    final refused = throwsA(isA<FirebaseException>()
+        .having((e) => e.code, 'code', 'permission-denied'));
+    final db = phone.db;
+    final ref = db.doc('janjitemu/${booking.docId}');
+    // Transactions, because a browser allows six connections to one host and
+    // each device here that saves another way keeps one open.
+    Future<void> save(void Function(Transaction tx) write) =>
+        db.runTransaction((tx) async => write(tx));
+    await expectLater(save((tx) => tx.delete(ref)), refused);
+    await expectLater(
+        save((tx) => tx
+          ..delete(ref)
+          ..update(db.doc('bungkusan/B0142'),
+              {'status_bungkusan': 'Sedia Diambil'})),
+        refused);
+    await expectLater(
+        save((tx) => tx
+          ..delete(ref)
+          ..update(db.doc('slot_jt/s13'), {
+            'slots': [
+              {'status': 'kosong'},
+              {'status': 'kosong'},
+            ],
+            'janji_dok': booking.docId,
+            'janji_tempat': 0,
+          })),
+        refused);
+    expect(await _free('s13'), 1);
   });
 
   test('a slot from another day cannot be booked', () async {

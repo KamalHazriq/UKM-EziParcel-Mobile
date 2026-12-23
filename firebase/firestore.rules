@@ -4,8 +4,11 @@ rules_version = '2';
 // set of rules, so publish this file only, not a second copy from elsewhere.
 //
 // Staff    are signed in and have a document staf/{their account UID}.
-// Students have no login. The app signs in anonymously at the first booking,
+// Students have no login. The app signs in anonymously at the first look-up,
 //          so each booking belongs to the phone that made it.
+//
+// A tracking number works like a password: a phone saves the numbers it looks
+// up in carian/{its account}, and only sees parcels with those numbers.
 //
 // A booking touches three documents: the booking, one place in a slot, and the
 // parcel. The rules below only accept them together, so nobody can fill the
@@ -16,11 +19,17 @@ service cloud.firestore {
     // Anyone can create a Firebase account, so being signed in is not enough.
     function staff() {
       return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && exists(/databases/$(db)/documents/staf/$(request.auth.uid));
     }
 
     function signedIn() {
       return request.auth != null;
+    }
+
+    function lookedUp(number) {
+      return signedIn()
+        && number in get(/databases/$(db)/documents/carian/$(request.auth.uid)).data.no;
     }
 
     function bookingPath(id) {
@@ -39,9 +48,11 @@ service cloud.firestore {
     }
 
     match /bungkusan/{id} {
-      allow get: if signedIn();
-      // One parcel per request, so the list of names cannot be downloaded.
-      allow list: if request.query.limit <= 1 || staff();
+      allow get: if staff() || (signedIn() && resource == null)
+        || lookedUp(resource.data.no_pengesanan);
+      // A search must ask for a number the phone has looked up, so the list of
+      // names cannot be downloaded.
+      allow list: if staff() || lookedUp(resource.data.no_pengesanan);
       allow create, delete: if staff();
       allow update: if staff() || (signedIn() && (booked() || released()));
 
@@ -50,6 +61,7 @@ service cloud.firestore {
         let booking = getAfter(bookingPath(after.janji_dok)).data;
         return after.diff(resource.data).affectedKeys().hasOnly(['status_bungkusan', 'janji_dok'])
           && after.status_bungkusan == 'Sila Ambil'
+          && lookedUp(resource.data.no_pengesanan)
           && (resource.data.status_bungkusan == 'Sedia Diambil'
             || (resource.data.status_bungkusan == 'Sila Ambil' && oldBookingGone()))
           && !exists(bookingPath(after.janji_dok))
@@ -62,28 +74,52 @@ service cloud.firestore {
         return after.diff(resource.data).affectedKeys().hasOnly(['status_bungkusan'])
           && resource.data.status_bungkusan == 'Sila Ambil'
           && after.status_bungkusan == 'Sedia Diambil'
-          && 'janji_dok' in resource.data
           && oldBookingGone();
       }
 
+      // Refused when the parcel names no booking, as with bookings made before
+      // these rules: there is no way to tell whose they are. Staff can cancel
+      // them, and the staff website clears them the next day.
       function oldBookingGone() {
-        return !('janji_dok' in resource.data)
-          || !existsAfter(bookingPath(resource.data.janji_dok));
+        return 'janji_dok' in resource.data
+          && !existsAfter(bookingPath(resource.data.janji_dok));
       }
     }
 
     match /janjitemu/{id} {
-      // The app finds a booking through its parcel. Only staff see them all.
-      allow get: if true;
+      // Slots name the booking behind their last change, so knowing an ID is not
+      // enough. The app finds a booking through its parcel.
+      allow get: if staff() || (signedIn() && resource == null) || mine()
+        || lookedUp(get(parcelPath()).data.no_pengesanan);
       allow list: if staff();
       allow create: if staff() || (signedIn() && newBooking());
       allow update: if staff() || (mine()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wakil_jt'])
         && name(request.resource.data.wakil_jt));
-      allow delete: if staff() || mine() || (signedIn() && fromEarlierDay());
+      allow delete: if staff() || (parcelLetGo()
+        && ((mine() && placeLetGo()) || (signedIn() && fromEarlierDay())));
 
       function mine() {
         return signedIn() && resource.data.pelajar == request.auth.uid;
+      }
+
+      function parcelPath() {
+        return /databases/$(db)/documents/bungkusan/$(resource.data.bungkusan_dok);
+      }
+
+      function parcelLetGo() {
+        return !existsAfter(parcelPath())
+          || getAfter(parcelPath()).data.status_bungkusan != 'Sila Ambil'
+          || getAfter(parcelPath()).data.janji_dok != id;
+      }
+
+      // The same request must free the place. Staff replace the slots when they
+      // change the hours, and then the booked slot no longer exists.
+      function placeLetGo() {
+        let path = /databases/$(db)/documents/slot_jt/$(resource.data.slot_dok);
+        return !exists(path)
+          || (getAfter(path).data.janji_dok == id
+            && getAfter(path).data.slots != get(path).data.slots);
       }
 
       function fromEarlierDay() {
@@ -164,6 +200,14 @@ service cloud.firestore {
           && booking.pelajar == request.auth.uid
           && booking.masa_jt == resource.data.waktu;
       }
+    }
+
+    match /carian/{uid} {
+      allow get: if signedIn() && uid == request.auth.uid;
+      allow create, update: if signedIn() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['no'])
+        && request.resource.data.no is list
+        && request.resource.data.no.size() <= 1000;
     }
 
     match /statusoperasi/{id} {
