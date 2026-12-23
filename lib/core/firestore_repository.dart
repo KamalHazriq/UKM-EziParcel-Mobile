@@ -215,6 +215,8 @@ class FirestoreRepository extends ParcelRepository {
           }
 
           final heldBy = parcelDoc.data()?['janji_dok'] as String?;
+          // An earlier try was saved, but its answer never reached this phone.
+          if (heldBy == newRef.id) return;
           final held = stored != ParcelStatus.booked.stored
               ? null
               : heldBy == null

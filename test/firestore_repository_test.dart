@@ -5,6 +5,8 @@ library;
 // firebase/. See "Security rules" in README.md for how to start them.
 
 import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_firestore_web/cloud_firestore_web.dart';
@@ -87,6 +89,37 @@ Future<int> _free(String slot) async =>
     ((await _read('slot_jt/$slot'))!['slots']['arrayValue']['values'] as List)
         .where((v) => v['mapValue']['fields']['status']['stringValue'] == 'kosong')
         .length;
+
+/// Sends the next save twice and answers with the second result, as happens
+/// when a weak connection drops the first answer.
+void _repeatNextSave() => globalContext.callMethod<JSAny?>(
+    'eval'.toJS,
+    '''
+(() => {
+  const type = XMLHttpRequest.prototype;
+  const { open, send, setRequestHeader } = type;
+  type.open = function (method, url, ...rest) {
+    this.sent = { method, url: String(url), headers: [] };
+    return open.call(this, method, url, ...rest);
+  };
+  type.setRequestHeader = function (name, value) {
+    this.sent.headers.push([name, value]);
+    return setRequestHeader.call(this, name, value);
+  };
+  type.send = function (body) {
+    if (this.sent.url.includes(':commit')) {
+      Object.assign(type, { open, send, setRequestHeader });
+      const first = new XMLHttpRequest();
+      first.open(this.sent.method, this.sent.url, false);
+      this.sent.headers.forEach((header) => first.setRequestHeader(...header));
+      first.send(body);
+      if (first.status !== 200) throw new Error(first.responseText);
+    }
+    return send.call(this, body);
+  };
+})()
+'''
+        .toJS);
 
 void main() {
   late FirestoreRepository mine;
@@ -269,6 +302,28 @@ void main() {
     expect(await _free('s13'), 0);
     expect(await _status('B0142'), 'Sila Ambil');
     expect(await _status('B0145'), 'Sila Ambil');
+  });
+
+  test('a save that arrives twice still counts once', () async {
+    final parcel = (await view(mine, 'SPX142')).parcel;
+    _repeatNextSave();
+    final first = await mine.book(parcel, await slot('13:00'), collector: 'A');
+    expect(await _free('s13'), 1);
+
+    final booked = await view(mine, 'SPX142', ParcelPhase.booked);
+    expect(booked.appointment!.docId, first.docId);
+    _repeatNextSave();
+    final second = await mine.book(booked.parcel, await slot('14:00'),
+        collector: 'A', replacing: first);
+    expect((await _free('s13'), await _free('s14')), (2, 0));
+
+    final moved = await mine
+        .watchParcel('SPX142')
+        .firstWhere((v) => v?.appointment?.docId == second.docId);
+    _repeatNextSave();
+    await mine.cancel(moved!.parcel, second);
+    expect((await _free('s13'), await _free('s14')), (2, 1));
+    expect(await _status('B0142'), 'Sedia Diambil');
   });
 
   test('cancelling twice frees one place', () async {
