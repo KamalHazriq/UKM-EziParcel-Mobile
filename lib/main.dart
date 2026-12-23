@@ -38,11 +38,16 @@ Future<void> main() async {
 }
 
 Future<ParcelRepository> _openFirestore() async {
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform);
-    FirebaseFirestore.instance.settings =
-        const Settings(persistenceEnabled: true);
-  }
-  return FirestoreRepository();
+  // The staff website is on the same address, and browsers share a Firebase
+  // sign-in between pages there. A separate name keeps the student's anonymous
+  // account from signing staff out.
+  const name = kIsWeb ? 'pelajar' : null;
+  final open = Firebase.apps.isNotEmpty;
+  final app = open
+      ? Firebase.apps.first
+      : await Firebase.initializeApp(
+          name: name, options: DefaultFirebaseOptions.currentPlatform);
+  final firestore = FirebaseFirestore.instanceFor(app: app);
+  if (!open) firestore.settings = const Settings(persistenceEnabled: true);
+  return FirestoreRepository(firestore: firestore);
 }

@@ -58,6 +58,7 @@ class Parcel {
     this.staff = '',
     this.photo = '',
     this.recordedAt,
+    this.bookingId,
   });
 
   final String docId;
@@ -72,6 +73,9 @@ class Parcel {
   final String photo;
   final DateTime? recordedAt;
 
+  /// The booking that holds this parcel, or the last one that did.
+  final String? bookingId;
+
   Parcel withStatus(ParcelStatus status) => Parcel(
         docId: docId,
         id: id,
@@ -82,6 +86,7 @@ class Parcel {
         staff: staff,
         photo: photo,
         recordedAt: recordedAt,
+        bookingId: bookingId,
       );
 }
 

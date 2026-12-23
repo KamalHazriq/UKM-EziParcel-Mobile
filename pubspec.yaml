@@ -2,7 +2,7 @@ name: eziparcel_mobile
 description: "UKM EziParcel: track campus parcels and book a collection time."
 publish_to: 'none'
 
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: ^3.12.0
@@ -17,6 +17,7 @@ dependencies:
 
   # Backend shared with the staff website
   firebase_core: ^5.3.0
+  firebase_auth: ^7.2.0
   cloud_firestore: ^7.3.0
   firebase_storage: ^14.2.0
 
@@ -34,6 +35,14 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+
+  # test/firestore_repository_test.dart runs in a browser
+  http: ^1.7.0
+  firebase_core_web: any
+  firebase_auth_web: any
+  cloud_firestore_web: any
+  flutter_web_plugins:
+    sdk: flutter
 
 flutter_launcher_icons:
   android: "launcher_icon"

@@ -227,7 +227,10 @@ class AppState extends ChangeNotifier {
   }) async {
     final booking = await _repository.book(parcel, slot,
         collector: collector, replacing: replacing);
-    _myBookings = {..._myBookings, booking.docId}..remove(replacing?.docId);
+    // Changing only the collector keeps the same booking, so remove first.
+    _myBookings = {..._myBookings}
+      ..remove(replacing?.docId)
+      ..add(booking.docId);
     _storeBookings();
     save(parcel.trackingNo);
     notifyListeners();

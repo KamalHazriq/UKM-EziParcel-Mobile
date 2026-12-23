@@ -192,7 +192,9 @@ class DemoRepository extends ParcelRepository {
   }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     final stored = _parcels[parcel.trackingNo];
-    final current = _bookings[parcel.id];
+    final booked = _bookings[parcel.id];
+    // One from an earlier day no longer holds the parcel.
+    final current = booked != null && booked.isFor(now()) ? booked : null;
     if (stored == null ||
         stored.status == ParcelStatus.collected ||
         (current != null && current.docId != replacing?.docId)) {

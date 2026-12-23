@@ -95,6 +95,47 @@ void main() {
     await endApp(tester);
   });
 
+  testWidgets('who collects can change without moving the time',
+      (tester) async {
+    final state = await start(tester);
+    await tapOn(tester, find.text('B0139'));
+    await tapOn(tester, find.text('Tukar masa'));
+    await tester.scrollUntilVisible(find.text('Wakil saya'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wakil saya'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Siti');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan perubahan'));
+    await tester.pumpAndSettle();
+
+    final view = await state.repository.watchParcel('JNT630018842917').first;
+    expect(view!.appointment!.collector, 'SITI');
+    expect(view.appointment!.time, '11:30');
+    // Still this phone's booking, so it can be cancelled.
+    expect(find.text('Batal janji temu'), findsOneWidget);
+    await endApp(tester);
+  });
+
+  testWidgets('a tablet keyboard does not cover the field in the phone frame',
+      (tester) async {
+    await start(tester, size: const Size(1024, 768));
+    await tapOn(tester, find.text('B0142'));
+    await tapOn(tester, find.text('Pilih masa ambil'));
+    await tester.scrollUntilVisible(find.text('Wakil saya'), 300,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wakil saya'));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 380);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(TextField)).bottom,
+        lessThanOrEqualTo(768 - 380));
+    await endApp(tester);
+  });
+
   testWidgets('an unknown number can be watched until it arrives',
       (tester) async {
     final state = await start(tester);

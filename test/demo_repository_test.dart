@@ -71,6 +71,18 @@ void main() {
     expect((await slot('13:00')).free, free.free);
   });
 
+  test('a booking from yesterday can be replaced', () async {
+    final demo = _LaterDemo();
+    addTearDown(demo.dispose);
+    demo.days = 1;
+    final view = (await demo.watchParcel('JNT630018842917').first)!;
+    expect(view.missedBooking, isTrue);
+    final time = (await demo.watchSlots().first)
+        .firstWhere((s) => toClock(s.time) == '13:00');
+    final booking = await demo.book(view.parcel, time, collector: 'A');
+    expect(booking.time, '13:00');
+  });
+
   test('closing the counter withdraws the rest of the day', () async {
     repo.staffToggleCounter();
     expect((await repo.watchCounter().first)!.stateAt(repo.now()),
@@ -102,4 +114,11 @@ void main() {
       late.dispose();
     }
   });
+}
+
+class _LaterDemo extends DemoRepository {
+  int days = 0;
+
+  @override
+  DateTime now() => super.now().add(Duration(days: days));
 }

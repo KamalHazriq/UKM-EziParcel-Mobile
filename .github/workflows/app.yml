@@ -32,6 +32,28 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+  # Real booking code and the security rules, against the Firebase emulators.
+  rules:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Kuala_Lumpur
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: >
+          npx --yes firebase-tools@14 emulators:exec
+          --project demo-eziparcel --only auth,firestore
+          "flutter test --platform chrome test/firestore_repository_test.dart"
+
   web:
     runs-on: ubuntu-latest
     steps:
@@ -71,7 +93,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [check, web]
+    needs: [check, rules, web]
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -26,7 +26,7 @@ class _BookingPageState extends State<BookingPage> {
       text: _byProxy ? widget.current!.collector : '');
   late bool _proxy = _byProxy;
   final _nameFocus = FocusNode();
-  String? _time;
+  late String? _time = widget.current?.time;
   String? _nameError;
   bool _saving = false;
 
@@ -34,6 +34,17 @@ class _BookingPageState extends State<BookingPage> {
       widget.current != null &&
       widget.current!.collector.isNotEmpty &&
       widget.current!.collector != widget.parcel.name;
+
+  bool _isCurrent(PickupSlot slot) =>
+      toClock(slot.time) == widget.current?.time;
+
+  /// The student's own time stays available when the slot is full, so they can
+  /// change only who collects.
+  bool _isOpen(PickupSlot slot) => !slot.isFull || _isCurrent(slot);
+
+  // Staff see this name in their list, so it is never left empty.
+  String get _collectorName =>
+      _proxy ? _name.text.trim().toUpperCase() : widget.parcel.name;
 
   @override
   void dispose() {
@@ -45,8 +56,7 @@ class _BookingPageState extends State<BookingPage> {
   Future<void> _save(PickupSlot slot) async {
     final state = AppScope.read(context);
     final s = Strings(state.isEnglish);
-    final name = _name.text.trim();
-    if (_proxy && name.isEmpty) {
+    if (_collectorName.isEmpty && _proxy) {
       setState(() => _nameError = s.collectorMissing);
       _nameFocus.requestFocus();
       return;
@@ -56,8 +66,7 @@ class _BookingPageState extends State<BookingPage> {
       final booking = await state.book(
         widget.parcel,
         slot,
-        // Staff see this name in their list, so it is never left empty.
-        collector: _proxy ? name.toUpperCase() : widget.parcel.name,
+        collector: _collectorName,
         replacing: widget.current,
       );
       if (mounted) Navigator.pop(context, booking);
@@ -90,8 +99,11 @@ class _BookingPageState extends State<BookingPage> {
                 if (slot.time.isAfter(now)) slot
             ];
             final chosen = upcoming
-                .where((x) => toClock(x.time) == _time && !x.isFull)
+                .where((x) => toClock(x.time) == _time && _isOpen(x))
                 .firstOrNull;
+            final unchanged = chosen != null &&
+                _isCurrent(chosen) &&
+                _collectorName == widget.current?.collector;
             return Column(
               children: [
                 Expanded(
@@ -106,7 +118,7 @@ class _BookingPageState extends State<BookingPage> {
                       Text('${widget.parcel.id}, ${s.dayName(now)}',
                           style: AppType.body.copyWith(color: p.soft)),
                       const SizedBox(height: 8),
-                      if (upcoming.every((slot) => slot.isFull))
+                      if (!upcoming.any(_isOpen))
                         StateMessage(title: s.noSlotsTitle, body: s.noSlotsBody)
                       else ...[
                         ..._groups(upcoming, s, p),
@@ -116,10 +128,10 @@ class _BookingPageState extends State<BookingPage> {
                     ],
                   ),
                 ),
-                if (upcoming.any((slot) => !slot.isFull))
+                if (upcoming.any(_isOpen))
                   ActionBar(
                     child: FilledButton(
-                      onPressed: chosen == null || _saving
+                      onPressed: chosen == null || unchanged || _saving
                           ? null
                           : () => _save(chosen),
                       child: _saving
@@ -130,7 +142,9 @@ class _BookingPageState extends State<BookingPage> {
                               ? s.pickATime
                               : widget.current == null
                                   ? s.bookAt(s.time(chosen.time))
-                                  : s.moveTo(s.time(chosen.time))),
+                                  : _isCurrent(chosen)
+                                      ? s.saveChanges
+                                      : s.moveTo(s.time(chosen.time))),
                     ),
                   ),
               ],
@@ -173,15 +187,19 @@ class _BookingPageState extends State<BookingPage> {
 
   Widget _slot(PickupSlot slot, Strings s, Palette p) {
     final clock = toClock(slot.time);
-    final selected = clock == _time && !slot.isFull;
-    final current = clock == widget.current?.time;
-    final enabled = !slot.isFull && !_saving && !current;
+    final open = _isOpen(slot);
+    final selected = clock == _time && open;
+    final enabled = open && !_saving;
     final ink = selected
         ? p.booked.ink
         : enabled
             ? p.ink
             : p.soft;
-    final status = slot.isFull ? s.full : s.free(slot.free);
+    final status = _isCurrent(slot)
+        ? s.yourTime
+        : slot.isFull
+            ? s.full
+            : s.free(slot.free);
     return Semantics(
       button: true,
       selected: selected,
@@ -215,7 +233,7 @@ class _BookingPageState extends State<BookingPage> {
                     fontWeight: enabled ? FontWeight.w600 : FontWeight.w400,
                     color: ink,
                     decoration:
-                        slot.isFull ? TextDecoration.lineThrough : null,
+                        open ? null : TextDecoration.lineThrough,
                   ),
                 ),
                 Text(status,
@@ -262,9 +280,7 @@ class _BookingPageState extends State<BookingPage> {
                     focusNode: _nameFocus,
                     enabled: !_saving,
                     textCapitalization: TextCapitalization.words,
-                    onChanged: (_) {
-                      if (_nameError != null) setState(() => _nameError = null);
-                    },
+                    onChanged: (_) => setState(() => _nameError = null),
                     decoration: InputDecoration(
                       labelText: s.collectorName,
                       helperText: s.collectorHint,
