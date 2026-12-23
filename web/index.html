@@ -1,59 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="ms">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <title>UKM EziParcel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Semak bungkusan kampus dan tempah masa ambil. Track campus parcels and book a collection time.">
+  <meta name="theme-color" content="#0D1282">
+  <meta property="og:title" content="UKM EziParcel">
+  <meta property="og:description" content="Semak bungkusan kampus dan tempah masa ambil.">
 
-  <!-- iOS meta tags & icons -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="eziparcel_mobile">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EziParcel">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>eziparcel_mobile</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
 
-  <script>
-    // The value below is injected by flutter build, do not touch.
-    const serviceWorkerVersion = null;
-  </script>
-  <!-- This script adds the flutter initialization JS code -->
-  <script src="flutter.js" defer></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0D1282; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; }
+    #loading svg { height: 112px; }
+    /* The ribbon of the logo is laid down once while the app downloads. */
+    #ribbon { fill: none; stroke: #fff; stroke-width: 72; stroke-dasharray: 1;
+      stroke-dashoffset: 1; animation: lay 1.1s cubic-bezier(.6, 0, .2, 1) forwards; }
+    @keyframes lay { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      #ribbon { animation: none; stroke-dashoffset: 0; }
+    }
+  </style>
 </head>
 <body>
+  <div id="loading" role="status" aria-label="UKM EziParcel sedang dibuka">
+    <svg viewBox="98 36 330 457" aria-hidden="true">
+      <clipPath id="mark">
+        <path d="M98 36H297A130.5 130.5 0 0 1 297 297H225A57 57 0 0 0 168 354V426L100 493V370A141 141 0 0 1 241 229H297A62.5 62.5 0 0 0 297 104H165Z"/>
+      </clipPath>
+      <g clip-path="url(#mark)">
+        <path id="ribbon" pathLength="1" d="M90 70H297A96.5 96.5 0 0 1 297 263H233A99 99 0 0 0 134 362V500"/>
+      </g>
+    </svg>
+  </div>
   <script>
-    window.addEventListener('load', function(ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('loading').remove();
     });
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

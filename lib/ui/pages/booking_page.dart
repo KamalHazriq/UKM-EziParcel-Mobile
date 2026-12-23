@@ -1,0 +1,292 @@
+import 'package:flutter/material.dart';
+
+import '../../core/app_state.dart';
+import '../../core/models.dart';
+import '../../core/strings.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/shapes.dart';
+import 'parcel_page.dart';
+
+/// Pick a 15 minute slot and who is collecting. Pops with the booking.
+class BookingPage extends StatefulWidget {
+  const BookingPage({super.key, required this.parcel, this.current});
+
+  final Parcel parcel;
+
+  /// The booking being moved, if there is one.
+  final Appointment? current;
+
+  @override
+  State<BookingPage> createState() => _BookingPageState();
+}
+
+class _BookingPageState extends State<BookingPage> {
+  late final _name = TextEditingController(
+      text: _byProxy ? widget.current!.collector : '');
+  late bool _proxy = _byProxy;
+  final _nameFocus = FocusNode();
+  String? _time;
+  String? _nameError;
+  bool _saving = false;
+
+  bool get _byProxy =>
+      widget.current != null &&
+      widget.current!.collector.isNotEmpty &&
+      widget.current!.collector != widget.parcel.name;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _nameFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(PickupSlot slot) async {
+    final state = AppScope.read(context);
+    final s = Strings(state.isEnglish);
+    final name = _name.text.trim();
+    if (_proxy && name.isEmpty) {
+      setState(() => _nameError = s.collectorMissing);
+      _nameFocus.requestFocus();
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final booking = await state.book(
+        widget.parcel,
+        slot,
+        // Staff see this name in their list, so it is never left empty.
+        collector: _proxy ? name.toUpperCase() : widget.parcel.name,
+        replacing: widget.current,
+      );
+      if (mounted) Navigator.pop(context, booking);
+    } on BookingException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        if (error.problem == BookingProblem.slotTaken) _time = null;
+      });
+      showNote(context, s.problem(error.problem));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final p = Palette.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: p.ground,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: p.ink,
+      ),
+      body: Watch<List<PickupSlot>>(
+        stream: (repository) => repository.watchSlots(),
+        builder: (context, slots) => Ticking(
+          builder: (context, now) {
+            final upcoming = [
+              for (final slot in slots)
+                if (slot.time.isAfter(now)) slot
+            ];
+            final chosen = upcoming
+                .where((x) => toClock(x.time) == _time && !x.isFull)
+                .firstOrNull;
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(s.chooseTime, style: AppType.heading),
+                      ),
+                      const SizedBox(height: 6),
+                      Text('${widget.parcel.id}, ${s.dayName(now)}',
+                          style: AppType.body.copyWith(color: p.soft)),
+                      const SizedBox(height: 8),
+                      if (upcoming.every((slot) => slot.isFull))
+                        StateMessage(title: s.noSlotsTitle, body: s.noSlotsBody)
+                      else ...[
+                        ..._groups(upcoming, s, p),
+                        const SizedBox(height: 32),
+                        ..._collector(s, p),
+                      ],
+                    ],
+                  ),
+                ),
+                if (upcoming.any((slot) => !slot.isFull))
+                  ActionBar(
+                    child: FilledButton(
+                      onPressed: chosen == null || _saving
+                          ? null
+                          : () => _save(chosen),
+                      child: _saving
+                          ? const SizedBox.square(
+                              dimension: 22,
+                              child: CircularProgressIndicator(strokeWidth: 3))
+                          : Text(chosen == null
+                              ? s.pickATime
+                              : widget.current == null
+                                  ? s.bookAt(s.time(chosen.time))
+                                  : s.moveTo(s.time(chosen.time))),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _groups(List<PickupSlot> slots, Strings s, Palette p) {
+    final parts = [
+      (s.morning, slots.where((x) => x.time.hour < 12)),
+      (s.midday, slots.where((x) => x.time.hour >= 12 && x.time.hour < 14)),
+      (s.afternoon, slots.where((x) => x.time.hour >= 14 && x.time.hour < 19)),
+      (s.evening, slots.where((x) => x.time.hour >= 19)),
+    ];
+    return [
+      for (final (name, group) in parts)
+        if (group.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(name, style: AppType.strong),
+          const SizedBox(height: 10),
+          LayoutBuilder(builder: (context, box) {
+            const gap = 8.0;
+            final columns = (box.maxWidth / 112).floor().clamp(2, 6);
+            final width = (box.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final slot in group)
+                  SizedBox(width: width, child: _slot(slot, s, p)),
+              ],
+            );
+          }),
+        ],
+    ];
+  }
+
+  Widget _slot(PickupSlot slot, Strings s, Palette p) {
+    final clock = toClock(slot.time);
+    final selected = clock == _time && !slot.isFull;
+    final current = clock == widget.current?.time;
+    final enabled = !slot.isFull && !_saving && !current;
+    final ink = selected
+        ? p.booked.ink
+        : enabled
+            ? p.ink
+            : p.soft;
+    final status = slot.isFull ? s.full : s.free(slot.free);
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: '${s.time(slot.time)}, $status',
+      excludeSemantics: true,
+      child: Material(
+        color: selected
+            ? p.booked.ground
+            : enabled
+                ? p.fill
+                : p.ground,
+        shape: SlipBorder(
+          radius: 12,
+          cut: selected ? 18 : 12,
+          side: enabled ? BorderSide.none : BorderSide(color: p.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? () => setState(() => _time = clock) : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.time(slot.time).split(' ').first,
+                  style: TextStyle(
+                    fontSize: 21,
+                    height: 1.15,
+                    fontWeight: enabled ? FontWeight.w600 : FontWeight.w400,
+                    color: ink,
+                    decoration:
+                        slot.isFull ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                Text(status,
+                    style: TextStyle(
+                        fontSize: 14,
+                        color: selected ? p.booked.soft : p.soft)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _collector(Strings s, Palette p) => [
+        Text(s.whoCollects, style: AppType.title),
+        const SizedBox(height: 12),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          style: segmentStyle(p),
+          segments: [
+            ButtonSegment(value: false, label: Text(s.myself)),
+            ButtonSegment(value: true, label: Text(s.someoneElse)),
+          ],
+          selected: {_proxy},
+          onSelectionChanged: _saving
+              ? null
+              : (value) => setState(() {
+                    _proxy = value.first;
+                    _nameError = null;
+                  }),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_proxy
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: TextField(
+                    controller: _name,
+                    focusNode: _nameFocus,
+                    enabled: !_saving,
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) {
+                      if (_nameError != null) setState(() => _nameError = null);
+                    },
+                    decoration: InputDecoration(
+                      labelText: s.collectorName,
+                      helperText: s.collectorHint,
+                      helperMaxLines: 2,
+                      errorText: _nameError,
+                    ),
+                  ),
+                ),
+        ),
+      ];
+}
+
+/// The two or three way switch used for booking and settings.
+ButtonStyle segmentStyle(Palette p) => ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
+      textStyle: WidgetStatePropertyAll(
+          AppType.strong.copyWith(fontFamily: AppType.family, fontSize: 16)),
+      backgroundColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? p.booked.ground : p.ground),
+      foregroundColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? p.booked.ink : p.ink),
+      side: WidgetStatePropertyAll(BorderSide(color: p.line, width: 1.5)),
+      shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+    );
