@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -48,6 +45,16 @@ class DefaultFirebaseOptions {
         );
     }
   }
+
+  /// The web app already registered for the staff website.
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyCUP1GicCdH32LxTw692YwZbCJlsCwTvRs',
+    appId: '1:409550515516:web:b47a453305b80f69028239',
+    messagingSenderId: '409550515516',
+    projectId: 'ukm-eziparcel-c71bc',
+    authDomain: 'ukm-eziparcel-c71bc.firebaseapp.com',
+    storageBucket: 'ukm-eziparcel-c71bc.appspot.com',
+  );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDlBxlMczWA0u2rO8kFY7S6fRNjvrBK-jE',
