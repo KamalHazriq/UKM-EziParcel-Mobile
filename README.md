@@ -90,7 +90,10 @@ Publish them in this order, in the
    `firestore.rules`, and publish.
 5. **Storage → Rules**: replace everything with `storage.rules`, and publish.
    Allow it if the console asks to let Storage read Firestore.
-6. Log in to the staff website, then book and cancel once in the app.
+6. Open the staff website, log in and wait a few seconds. With the counter
+   closed, it clears the day's bookings, including those made before the rules.
+   A parcel that still says **Sila Ambil** can be set back by editing it there.
+7. The next day, once the hours are posted, book and cancel once in the app.
 
 To undo, open the history on the same Rules page and publish the earlier one.
 
