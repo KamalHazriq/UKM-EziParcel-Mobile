@@ -1,6 +1,6 @@
 /// Public links shown in Settings, and build-time switches.
 abstract final class Links {
-  static const version = '2.0.0';
+  static const version = '2.1.0';
   static const source = 'https://github.com/KamalHazriq/UKM-EziParcel-Mobile';
   static const staffSite = 'https://kamalhazriq.github.io/UKM-EziParcel-Web/';
   static const video = 'https://youtu.be/ov0ujFm-8zQ';

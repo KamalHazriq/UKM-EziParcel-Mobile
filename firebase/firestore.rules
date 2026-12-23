@@ -1,0 +1,181 @@
+rules_version = '2';
+
+// Shared by the student app and the staff website. A Firebase project has one
+// set of rules, so publish this file only, not a second copy from elsewhere.
+//
+// Staff    are signed in and have a document staf/{their account UID}.
+// Students have no login. The app signs in anonymously at the first booking,
+//          so each booking belongs to the phone that made it.
+//
+// A booking touches three documents: the booking, one place in a slot, and the
+// parcel. The rules below only accept them together, so nobody can fill the
+// slots or change a parcel's status without a real booking behind it.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Anyone can create a Firebase account, so being signed in is not enough.
+    function staff() {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/staf/$(request.auth.uid));
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function bookingPath(id) {
+      return /databases/$(db)/documents/janjitemu/$(id);
+    }
+
+    // Bookings are for the day they are made, in Malaysian time.
+    function malaysia(time) {
+      return time + duration.value(8, 'h');
+    }
+
+    // Staff can read their own record. Change the list in the Firebase console.
+    match /staf/{uid} {
+      allow read: if staff() && resource.data.emel == request.auth.token.email;
+      allow write: if false;
+    }
+
+    match /bungkusan/{id} {
+      allow get: if signedIn();
+      // One parcel per request, so the list of names cannot be downloaded.
+      allow list: if request.query.limit <= 1 || staff();
+      allow create, delete: if staff();
+      allow update: if staff() || (signedIn() && (booked() || released()));
+
+      function booked() {
+        let after = request.resource.data;
+        let booking = getAfter(bookingPath(after.janji_dok)).data;
+        return after.diff(resource.data).affectedKeys().hasOnly(['status_bungkusan', 'janji_dok'])
+          && after.status_bungkusan == 'Sila Ambil'
+          && (resource.data.status_bungkusan == 'Sedia Diambil'
+            || (resource.data.status_bungkusan == 'Sila Ambil' && oldBookingGone()))
+          && !exists(bookingPath(after.janji_dok))
+          && booking.pelajar == request.auth.uid
+          && booking.bungkusan_dok == id;
+      }
+
+      function released() {
+        let after = request.resource.data;
+        return after.diff(resource.data).affectedKeys().hasOnly(['status_bungkusan'])
+          && resource.data.status_bungkusan == 'Sila Ambil'
+          && after.status_bungkusan == 'Sedia Diambil'
+          && 'janji_dok' in resource.data
+          && oldBookingGone();
+      }
+
+      function oldBookingGone() {
+        return !('janji_dok' in resource.data)
+          || !existsAfter(bookingPath(resource.data.janji_dok));
+      }
+    }
+
+    match /janjitemu/{id} {
+      // The app finds a booking through its parcel. Only staff see them all.
+      allow get: if true;
+      allow list: if staff();
+      allow create: if staff() || (signedIn() && newBooking());
+      allow update: if staff() || (mine()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wakil_jt'])
+        && name(request.resource.data.wakil_jt));
+      allow delete: if staff() || mine() || (signedIn() && fromEarlierDay());
+
+      function mine() {
+        return signedIn() && resource.data.pelajar == request.auth.uid;
+      }
+
+      function fromEarlierDay() {
+        return malaysia(resource.data.created_at).date() < malaysia(request.time).date();
+      }
+
+      function name(value) {
+        return value is string && value.size() > 0 && value.size() <= 200;
+      }
+
+      function newBooking() {
+        let booking = request.resource.data;
+        let parcel = getAfter(/databases/$(db)/documents/bungkusan/$(booking.bungkusan_dok)).data;
+        let slot = getAfter(/databases/$(db)/documents/slot_jt/$(booking.slot_dok)).data;
+        return booking.keys().hasOnly(['bungkusanID', 'nama_bungkusan', 'masa_jt', 'wakil_jt',
+            'created_at', 'pelajar', 'bungkusan_dok', 'slot_dok'])
+          && booking.pelajar == request.auth.uid
+          && booking.created_at == request.time
+          && name(booking.wakil_jt)
+          && booking.bungkusanID == parcel.bungkusanID
+          && booking.nama_bungkusan == parcel.nama_bungkusan
+          && parcel.status_bungkusan == 'Sila Ambil'
+          && parcel.janji_dok == id
+          && booking.masa_jt == slot.waktu
+          && slot.janji_dok == id
+          && today(slot.tarikh);
+      }
+
+      // The staff website stores days like "Thu Jul 16 2026".
+      function today(day) {
+        let now = malaysia(request.time);
+        let months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return day.matches('[A-Z][a-z]{2} ' + months[now.month() - 1]
+          + ' 0?' + string(now.day()) + ' ' + string(now.year()));
+      }
+    }
+
+    match /slot_jt/{id} {
+      allow read: if true;
+      allow create, delete: if staff();
+      allow update: if staff() || (signedIn() && onePlaceChanged() && (taken() || freed()));
+
+      // janji_dok names the booking behind the change, janji_tempat the place.
+      function onePlaceChanged() {
+        let before = resource.data.slots;
+        let after = request.resource.data.slots;
+        let i = request.resource.data.janji_tempat;
+        let size = before.size();
+        return request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['slots', 'janji_dok', 'janji_tempat'])
+          && after.size() == size
+          && i is int && i >= 0 && i < size
+          && after[i].diff(before[i]).affectedKeys().hasOnly(['status'])
+          // An empty range such as [0:0] is an error, so check the ends first.
+          && (i == 0 || before[0:i] == after[0:i])
+          && (i + 1 == size || before[i + 1:size] == after[i + 1:size]);
+      }
+
+      function taken() {
+        let i = request.resource.data.janji_tempat;
+        let path = bookingPath(request.resource.data.janji_dok);
+        let booking = getAfter(path).data;
+        return resource.data.slots[i].status == 'kosong'
+          && request.resource.data.slots[i].status == 'diambil'
+          && !exists(path)
+          && booking.pelajar == request.auth.uid
+          && booking.slot_dok == id;
+      }
+
+      function freed() {
+        let i = request.resource.data.janji_tempat;
+        let path = bookingPath(request.resource.data.janji_dok);
+        let booking = get(path).data;
+        // By time, not slot: staff replace the slots when they change the hours.
+        return resource.data.slots[i].status == 'diambil'
+          && request.resource.data.slots[i].status == 'kosong'
+          && !existsAfter(path)
+          && booking.pelajar == request.auth.uid
+          && booking.masa_jt == resource.data.waktu;
+      }
+    }
+
+    match /statusoperasi/{id} {
+      allow read: if true;
+      allow write: if staff();
+    }
+
+    match /pengumuman/{id} {
+      allow read: if true;
+      allow write: if staff();
+    }
+
+    // Anything not listed here is refused.
+  }
+}

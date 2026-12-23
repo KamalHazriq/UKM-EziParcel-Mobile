@@ -25,6 +25,10 @@ class Stage extends StatelessWidget {
     if (screen.width < 700 || screen.height < 480) return child;
 
     final height = (screen.height - 48).clamp(420.0, _phone.height);
+    // A tablet keyboard first covers the space below the phone frame.
+    final below = (screen.height - height) / 2 + 10;
+    final keyboard =
+        (media.viewInsets.bottom - below).clamp(0.0, height - 20);
     final phone = Container(
       width: _phone.width + 20,
       height: height,
@@ -40,7 +44,7 @@ class Stage extends StatelessWidget {
             size: Size(_phone.width, height - 20),
             padding: const EdgeInsets.only(top: 14),
             viewPadding: const EdgeInsets.only(top: 14),
-            viewInsets: EdgeInsets.zero,
+            viewInsets: EdgeInsets.only(bottom: keyboard),
           ),
           child: child,
         ),

@@ -59,6 +59,47 @@ flutter analyze
 flutter test
 ```
 
+## Security rules
+
+`firebase/firestore.rules` and `firebase/storage.rules` cover this app and the
+staff website together. A Firebase project has one set of rules, so publish
+these and not another copy.
+
+| Who | Can do |
+| --- | --- |
+| Anyone | Look up one parcel at a time, and see counter hours, slots and announcements |
+| A phone that booked | Change or cancel its own booking |
+| Staff | Everything on the staff website |
+| Nobody, except in the console | Change the staff list |
+
+Publish them in this order, in the
+[Firebase console](https://console.firebase.google.com/):
+
+1. Put this version of the app online first. Earlier versions cannot book once
+   the rules are on.
+2. **Authentication → Sign-in method**: turn on **Anonymous**. Students still
+   never see a login. It lets the rules tell which phone made a booking.
+3. **Firestore → `staf`**: each staff member needs a document whose **ID is
+   their account's User UID** (from Authentication → Users), with the same
+   `emel`, `nama` and `staf_id` as their existing one. Without it, they are
+   locked out of the staff website.
+4. **Firestore → Rules**: note the time, replace everything with
+   `firestore.rules`, and publish.
+5. **Storage → Rules**: replace everything with `storage.rules`, and publish.
+   Allow it if the console asks to let Storage read Firestore.
+6. Log in to the staff website, then book and cancel once in the app.
+
+To undo, open the history on the same Rules page and publish the earlier one.
+
+The rules stop anyone downloading the list of names, but someone patient could
+still look parcels up one by one, because students have no login.
+
+To test the rules with the real booking code (needs Node, Java 21 and Chrome):
+
+```bash
+TZ=Asia/Kuala_Lumpur npx firebase-tools@14 emulators:exec --project demo-eziparcel --only auth,firestore "flutter test --platform chrome test/firestore_repository_test.dart"
+```
+
 ## Put it online
 
 `.github/workflows/app.yml` checks every pull request. On `main` it also
@@ -75,13 +116,14 @@ download `ukm-eziparcel-apk`.
 | `lib/core` | Parcels, bookings, counter hours, wording, and the two data sources |
 | `lib/ui` | The new design |
 | `lib/classic` | The original design |
-| `test` | Booking rules, sample data and screen tests |
+| `firebase` | Security rules for the shared database and photos |
+| `test` | Booking, security rules, sample data and screen tests |
 
 Both designs read and write through `ParcelRepository`. `FirestoreRepository` is
 the real database and `DemoRepository` is the sample data.
 
 ## Built with
 
-Flutter, Dart and Firebase (Cloud Firestore and Storage).
+Flutter, Dart and Firebase (Cloud Firestore, Storage and Authentication).
 The Atkinson Hyperlegible Next and Roboto fonts are included under the SIL Open
 Font License.

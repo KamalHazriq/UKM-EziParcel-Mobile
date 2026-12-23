@@ -121,6 +121,8 @@ class Strings {
       _('Masukkan nama wakil.', 'Enter their name.');
   String bookAt(String time) => _('Tempah $time', 'Book $time');
   String moveTo(String time) => _('Tukar ke $time', 'Move to $time');
+  String get saveChanges => _('Simpan perubahan', 'Save changes');
+  String get yourTime => _('Masa anda', 'Your time');
   String get pickATime => _('Pilih masa dahulu', 'Pick a time first');
   String booked(String time) =>
       _('Janji temu $time ditempah', '$time is booked for you');
