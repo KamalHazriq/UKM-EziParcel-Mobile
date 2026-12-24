@@ -194,11 +194,13 @@ service cloud.firestore {
         let path = bookingPath(request.resource.data.janji_dok);
         let booking = get(path).data;
         // By time, not slot: staff replace the slots when they change the hours.
+        // Places in a slot are alike, so any taken one will do.
         return resource.data.slots[i].status == 'diambil'
           && request.resource.data.slots[i].status == 'kosong'
           && !existsAfter(path)
           && booking.pelajar == request.auth.uid
-          && booking.masa_jt == resource.data.waktu;
+          && booking.masa_jt == resource.data.waktu
+          && malaysia(booking.created_at).date() == malaysia(request.time).date();
       }
     }
 
