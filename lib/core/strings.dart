@@ -30,6 +30,8 @@ class Strings {
   String get homeQuestion =>
       _('Bungkusan dah sampai?', 'Has your parcel arrived?');
   String get trackingLabel => _('Nombor pengesanan', 'Tracking number');
+  String get trackingExample =>
+      _('Contoh: SPXMY01234', 'Example: SPXMY01234');
   String get trackingEmpty => _('Masukkan nombor pengesanan dahulu.',
       'Enter a tracking number first.');
   String get check => _('Semak', 'Check');
@@ -169,7 +171,7 @@ class Strings {
   String get date => _('Tarikh', 'Date');
   String get updated => _('Dikemas kini', 'Updated');
   String until(String from, String to) =>
-      _('$from hingga $to', '$from to $to');
+      '${_whole(from)} ${_('hingga', 'to')} ${_whole(to)}';
   String get quietTimes => _('Bila paling lapang?', 'When is it quietest?');
   String get quietTimesBody => _('Tempat kosong yang tinggal bagi setiap jam.',
       'Places left in each hour.');
@@ -208,7 +210,7 @@ class Strings {
   String get designOriginal => _('Asal', 'Original');
   String get language => _('Bahasa', 'Language');
   String get appearance => _('Paparan', 'Appearance');
-  String get themeSystem => _('Ikut peranti', 'Match device');
+  String get themeSystem => _('Automatik', 'Automatic');
   String get themeLight => _('Cerah', 'Light');
   String get themeDark => _('Gelap', 'Dark');
   String get dataTitle => _('Data', 'Data');
@@ -289,7 +291,11 @@ class Strings {
   }
 
   String dayName(DateTime day) =>
-      DateFormat('EEEE, d MMMM y', _lang).format(day);
+      '${DateFormat('EEEE', _lang).format(day)}, '
+      '${_whole(DateFormat('d MMMM y', _lang).format(day))}';
+
+  /// Keeps words on one line, so a date or a time never breaks in the middle.
+  static String _whole(String words) => words.replaceAll(' ', '\u00A0');
 
   /// `Hari ini`, `Semalam`, `4 hari lepas`, then the date.
   String relativeDay(DateTime day, DateTime now) {

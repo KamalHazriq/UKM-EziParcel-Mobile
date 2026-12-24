@@ -103,18 +103,21 @@ class _HomePageState extends State<HomePage> {
         slivers: [
           SliverToBoxAdapter(child: _header(state, s, p)),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+            padding: const EdgeInsets.fromLTRB(
+                Space.page, Space.x6, Space.page, 0),
             sliver: SliverToBoxAdapter(
-              child: Text(s.myParcels, style: AppType.title),
+              child: Headline(s.myParcels),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            padding: const EdgeInsets.fromLTRB(
+                Space.page, Space.x3, Space.page, 0),
             sliver: SliverToBoxAdapter(child: _savedParcels(state, s)),
           ),
           if (state.announcements.isNotEmpty)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+              padding: const EdgeInsets.fromLTRB(
+                  Space.page, Space.x8, Space.page, Space.x8),
               sliver: SliverToBoxAdapter(
                 child: _latestNews(state, s, p),
               ),
@@ -131,78 +134,80 @@ class _HomePageState extends State<HomePage> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          padding: const EdgeInsets.fromLTRB(
+              Space.page, Space.x3, Space.page, Space.x6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  const BrandMark(size: 26, color: Colors.white),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text('UKM EziParcel',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white)),
+                  const BrandMark(size: 24, color: Colors.white),
+                  const SizedBox(width: Space.x2),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text('UKM EziParcel',
+                          style: AppType.strong.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white)),
+                    ),
                   ),
+                  const SizedBox(width: Space.x3),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 190),
                     child: _CounterChip(onTap: widget.onOpenCounter),
                   ),
                 ],
               ),
-              const SizedBox(height: 30),
-              Semantics(
-                header: true,
-                child: Text(s.homeQuestion,
-                    style: AppType.heading.copyWith(color: Colors.white)),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _field,
-                focusNode: _focus,
-                textInputAction: TextInputAction.search,
-                textCapitalization: TextCapitalization.characters,
-                autocorrect: false,
-                enableSuggestions: false,
-                onSubmitted: (_) => _check(),
-                onChanged: (_) {
-                  if (_error != null || _missing != null) {
-                    setState(() => _error = _missing = null);
-                  }
-                },
-                style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: Brand.navy),
-                decoration: InputDecoration(
-                  hintText: s.trackingLabel,
-                  hintStyle: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w400,
-                      color: Color(0xFF55587F)),
-                  fillColor: Colors.white,
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide:
-                        const BorderSide(color: Brand.yellow, width: 3),
+              const SizedBox(height: Space.x6),
+              Headline.page(s.homeQuestion, color: Colors.white),
+              const SizedBox(height: Space.x4),
+              Labelled(
+                s.trackingLabel,
+                color: Colors.white,
+                child: TextField(
+                  controller: _field,
+                  focusNode: _focus,
+                  textInputAction: TextInputAction.search,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onSubmitted: (_) => _check(),
+                  onChanged: (_) {
+                    if (_error != null || _missing != null) {
+                      setState(() => _error = _missing = null);
+                    }
+                  },
+                  style: AppType.lead.copyWith(color: Brand.navy),
+                  decoration: InputDecoration(
+                    hintText: s.trackingExample,
+                    hintStyle: AppType.lead.copyWith(
+                        fontWeight: FontWeight.w400, color: Palette.light.soft),
+                    fillColor: Colors.white,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Corner.control),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Corner.control),
+                      borderSide:
+                          const BorderSide(color: Brand.yellow, width: 3),
+                    ),
+                    // Browsers ask for permission before a page reads the
+                    // clipboard; long-press paste works there without asking.
+                    suffixIcon: kIsWeb
+                        ? null
+                        : IconButton(
+                            tooltip: s.paste,
+                            onPressed: _paste,
+                            icon: const Icon(Icons.content_paste,
+                                color: Brand.navy),
+                          ),
                   ),
-                  // Browsers ask for permission before a page reads the
-                  // clipboard; long-press paste works there without asking.
-                  suffixIcon: kIsWeb
-                      ? null
-                      : IconButton(
-                          tooltip: s.paste,
-                          onPressed: _paste,
-                          icon: const Icon(Icons.content_paste,
-                              color: Brand.navy),
-                        ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: Space.x3),
               FilledButton(
                 onPressed: _checking ? null : _check,
                 style: FilledButton.styleFrom(
@@ -210,10 +215,10 @@ class _HomePageState extends State<HomePage> {
                   foregroundColor: Brand.navy,
                   disabledBackgroundColor: Brand.yellow,
                   disabledForegroundColor: Brand.navy,
-                ),
+                ).copyWith(side: focusRing(Colors.white)),
                 child: _checking
                     ? const SizedBox.square(
-                        dimension: 22,
+                        dimension: 24,
                         child: CircularProgressIndicator(
                             strokeWidth: 3, color: Brand.navy),
                       )
@@ -235,7 +240,7 @@ class _HomePageState extends State<HomePage> {
   Widget _feedback(AppState state, Strings s, TextStyle note) {
     if (_error != null) {
       return Padding(
-        padding: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.only(top: Space.x3),
         child: Semantics(
           liveRegion: true,
           child: Text(_error!,
@@ -246,7 +251,7 @@ class _HomePageState extends State<HomePage> {
     final missing = _missing;
     if (missing != null) {
       return Padding(
-        padding: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.only(top: Space.x4),
         child: Semantics(
           liveRegion: true,
           child: Column(
@@ -254,14 +259,15 @@ class _HomePageState extends State<HomePage> {
             children: [
               Text(s.notRecorded(missing),
                   style: AppType.strong.copyWith(color: Colors.white)),
-              const SizedBox(height: 4),
+              const SizedBox(height: Space.x1),
               Text(s.notRecordedBody, style: note),
-              const SizedBox(height: 14),
+              const SizedBox(height: Space.x3),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white54, width: 1.5),
-                ),
+                ).copyWith(
+                    side: focusRing(Brand.yellow,
+                        const BorderSide(color: Colors.white54, width: 1.5))),
                 onPressed: () {
                   state.save(missing);
                   _field.clear();
@@ -276,7 +282,7 @@ class _HomePageState extends State<HomePage> {
     }
     if (!state.repository.isDemo) return const SizedBox(width: double.infinity);
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: Space.x2),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -284,17 +290,15 @@ class _HomePageState extends State<HomePage> {
           TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-              ),
+                padding: const EdgeInsets.symmetric(horizontal: Space.x2),
+              ).copyWith(side: focusRing(Brand.yellow)),
               onPressed: () {
                 _field.text = DemoRepository.sampleTracking;
                 _check();
               },
-              child: const Text(
+              child: Text(
                 DemoRepository.sampleTracking,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                style: AppType.label.copyWith(
                   decoration: TextDecoration.underline,
                   decorationColor: Colors.white70,
                 ),
@@ -330,7 +334,7 @@ class _HomePageState extends State<HomePage> {
           for (final number in ordered)
             Padding(
               key: ValueKey(number),
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: Space.x2),
               child: switch (state.savedView(number)) {
                 final view? => ParcelSlip(
                     view: view, now: now, onTap: () => _open(number)),
@@ -348,12 +352,14 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s.latestNews, style: AppType.title),
-        const SizedBox(height: 6),
-        InkWell(
+        Headline(s.latestNews),
+        const SizedBox(height: Space.x1),
+        Pressable(
+          ring: p.ink,
+          ringOutside: true,
           onTap: widget.onOpenNews,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: Space.x2),
             child: Row(
               children: [
                 Expanded(
@@ -401,30 +407,26 @@ class _CounterChip extends StatelessWidget {
           button: true,
           label: '${s.tabCounter}: $label',
           excludeSemantics: true,
-          child: InkWell(
+          child: Pressable(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(24),
+            ring: Brand.yellow,
+            shape: const StadiumBorder(),
             child: SizedBox(
               height: 48,
               child: Center(
                 widthFactor: 1,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(17),
-                  ),
+                  decoration:
+                      ShapeDecoration(color: color, shape: const StadiumBorder()),
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: Space.x3, vertical: Space.x2),
                     child: Text('${s.tabCounter} ${label.toLowerCase()}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textScaler: MediaQuery.textScalerOf(context)
                             .clamp(maxScaleFactor: 1.3),
-                        style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white)),
+                        style: AppType.label.copyWith(color: Colors.white)),
                   ),
                 ),
               ),

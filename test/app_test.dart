@@ -25,6 +25,10 @@ void main() {
 
   /// Scrolls the item clear of the bottom bar before tapping it.
   Future<void> tapOn(WidgetTester tester, Finder finder) async {
+    if (!tester.any(finder)) {
+      await tester.scrollUntilVisible(finder, 100,
+          scrollable: find.byType(Scrollable).first);
+    }
     await Scrollable.ensureVisible(tester.element(finder), alignment: .3);
     await tester.pumpAndSettle();
     await tester.tap(finder);

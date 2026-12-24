@@ -101,7 +101,7 @@ class _ParcelPageState extends State<ParcelPage> {
           ? Scaffold(
               appBar: AppBar(backgroundColor: Colors.transparent),
               body: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(Space.page),
                 child: StateMessage(
                     title: widget.trackingNo, body: s.parcelGone),
               ),
@@ -124,7 +124,8 @@ class _ParcelPageState extends State<ParcelPage> {
           children: [
             _hero(context, view, field, s),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              padding: const EdgeInsets.fromLTRB(
+                  Space.page, Space.x6, Space.page, Space.x8),
               child: _details(context, view, s, p),
             ),
           ],
@@ -138,12 +139,15 @@ class _ParcelPageState extends State<ParcelPage> {
       BuildContext context, ParcelView view, Field field, Strings s) {
     final saved = AppScope.of(context).isSaved(widget.trackingNo);
     final booking = view.appointment;
+    final icon = IconButton.styleFrom(foregroundColor: field.ink)
+        .copyWith(side: focusRing(field.ink));
     return SweepField(
       color: field.ground,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: const EdgeInsets.fromLTRB(
+              Space.page, Space.x1, Space.page, Space.x6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -153,7 +157,7 @@ class _ParcelPageState extends State<ParcelPage> {
                   children: [
                     IconButton(
                       tooltip: s.back,
-                      color: field.ink,
+                      style: icon,
                       onPressed: () => Navigator.maybePop(context),
                       icon: const Icon(Icons.arrow_back),
                     ),
@@ -162,7 +166,7 @@ class _ParcelPageState extends State<ParcelPage> {
                       offset: const Offset(24, 0),
                       child: IconButton(
                         tooltip: saved ? s.removeFromList : s.saveToList,
-                        color: field.ink,
+                        style: icon,
                         onPressed: _toggleSaved,
                         icon: Icon(
                             saved ? Icons.bookmark : Icons.bookmark_outline),
@@ -171,26 +175,11 @@ class _ParcelPageState extends State<ParcelPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              Text(s.phase(view.phase),
-                  style: AppType.title.copyWith(color: field.ink)),
+              const SizedBox(height: Space.x3),
+              Headline(s.phase(view.phase), color: field.ink),
               Semantics(
                 header: true,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    view.parcel.id,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 116,
-                      height: 1.04,
-                      letterSpacing: -3,
-                      fontWeight: FontWeight.w800,
-                      color: field.ink,
-                    ),
-                  ),
-                ),
+                child: HeroText(view.parcel.id, color: field.ink),
               ),
               if (booking != null)
                 Ticking(builder: (context, now) {
@@ -198,15 +187,13 @@ class _ParcelPageState extends State<ParcelPage> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.time(at),
-                          style: AppType.title
-                              .copyWith(fontSize: 32, color: field.ink)),
+                      Headline(s.time(at), color: field.ink),
                       Text(s.bookingCountdown(at, now),
                           style: AppType.body.copyWith(color: field.soft)),
                     ],
                   );
                 }),
-              const SizedBox(height: 22),
+              const SizedBox(height: Space.x6),
               ProgressRibbon(
                 reached: view.phase.index + 1,
                 labels: [s.stepRecorded, s.stepBooked, s.stepCollected],
@@ -231,7 +218,7 @@ class _ParcelPageState extends State<ParcelPage> {
       children: [
         if (view.missedBooking) ...[
           Text(s.missedBooking, style: AppType.body),
-          const SizedBox(height: 20),
+          const SizedBox(height: Space.x6),
         ],
         if (booking != null) ...[
           if (mine)
@@ -243,12 +230,12 @@ class _ParcelPageState extends State<ParcelPage> {
                     child: Text(s.changeTime),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: Space.x2),
                 Expanded(
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                         foregroundColor: p.alert,
-                        padding: const EdgeInsets.symmetric(horizontal: 8)),
+                        padding: const EdgeInsets.symmetric(horizontal: Space.x2)),
                     onPressed: _working ? null : () => _cancel(view),
                     child: Text(s.cancelBooking, textAlign: TextAlign.center),
                   ),
@@ -258,7 +245,7 @@ class _ParcelPageState extends State<ParcelPage> {
           else
             Text(s.bookedElsewhere,
                 style: AppType.small.copyWith(color: p.soft)),
-          const SizedBox(height: 20),
+          const SizedBox(height: Space.x6),
         ],
         if (parcel.photo.isNotEmpty) ...[
           AspectRatio(
@@ -268,7 +255,7 @@ class _ParcelPageState extends State<ParcelPage> {
               child: ParcelPhoto(parcel: parcel),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.x2),
         ],
         FactRow(
           s.trackingShort,
@@ -338,9 +325,10 @@ class ActionBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.only(bottom: 12),
+        minimum: const EdgeInsets.only(bottom: Space.x3),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+              Space.page, Space.x3, Space.page, 0),
           child: SizedBox(width: double.infinity, child: child),
         ),
       ),

@@ -27,7 +27,8 @@ class CounterPage extends StatelessWidget {
               children: [
                 _hero(context, s, hours, counter, now),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                  padding: const EdgeInsets.fromLTRB(
+                      Space.page, Space.x6, Space.page, Space.x8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -35,9 +36,9 @@ class CounterPage extends StatelessWidget {
                       if (counter == CounterState.open ||
                           counter == CounterState.opensLater)
                         _QuietTimes(now: now),
-                      const SizedBox(height: 36),
-                      Text(s.howItWorks, style: AppType.title),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: Space.section),
+                      Headline(s.howItWorks),
+                      const SizedBox(height: Space.x3),
                       for (final (i, step) in s.steps.indexed)
                         _Step(number: i + 1, title: step.$1, body: step.$2),
                     ],
@@ -80,31 +81,17 @@ class CounterPage extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
+          padding: const EdgeInsets.all(Space.page),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.tabCounter,
-                  style: AppType.title.copyWith(color: field.ink)),
+              Headline(s.tabCounter, color: field.ink),
               Semantics(
                 header: true,
                 liveRegion: true,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    word,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 108,
-                      height: 1.05,
-                      letterSpacing: -3,
-                      fontWeight: FontWeight.w800,
-                      color: field.ink,
-                    ),
-                  ),
-                ),
+                child: HeroText(word, color: field.ink),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: Space.x1),
               Text(detail, style: AppType.strong.copyWith(color: field.ink)),
             ],
           ),
@@ -118,10 +105,8 @@ class CounterPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-            counter == CounterState.unknown ? s.lastPosted : s.hoursToday,
-            style: AppType.title),
-        const SizedBox(height: 6),
+        Headline(counter == CounterState.unknown ? s.lastPosted : s.hoursToday),
+        const SizedBox(height: Space.x1),
         FactRow(s.date, s.dayName(hours.day)),
         FactRow(s.hours, s.until(s.time(hours.opens), s.time(hours.closes))),
         if (hours.updatedAt case final updated?)
@@ -158,22 +143,22 @@ class _QuietTimes extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 36),
-            Text(s.quietTimes, style: AppType.title),
-            const SizedBox(height: 4),
+            const SizedBox(height: Space.section),
+            Headline(s.quietTimes),
+            const SizedBox(height: Space.x1),
             Text(s.quietTimesBody, style: AppType.small.copyWith(color: p.soft)),
-            const SizedBox(height: 14),
+            const SizedBox(height: Space.x2),
             for (final hour in free.keys)
               Semantics(
                 label: '${s.time(DateTime(now.year, now.month, now.day, hour))}'
                     ', ${s.free(free[hour]!)}',
                 excludeSemantics: true,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  padding: const EdgeInsets.symmetric(vertical: Space.x2),
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 128,
+                        width: FactRow.nameWidth + Space.x3,
                         child: Text(
                           s.time(DateTime(now.year, now.month, now.day, hour)),
                           style: AppType.small,
@@ -186,23 +171,22 @@ class _QuietTimes extends StatelessWidget {
                             widthFactor:
                                 (free[hour]! / most).clamp(0.015, 1.0),
                             child: Container(
-                              height: 14,
+                              height: 12,
                               decoration: BoxDecoration(
                                 color: p.ink,
                                 borderRadius: const BorderRadius.horizontal(
-                                    right: Radius.circular(4)),
+                                    right: Radius.circular(Corner.tag)),
                               ),
                             ),
                           ),
                         ),
                       ),
                       SizedBox(
-                        width: 78,
+                        width: 80,
                         child: Text(
                           free[hour] == 0 ? s.full : s.free(free[hour]!),
                           textAlign: TextAlign.end,
-                          style: AppType.small
-                              .copyWith(fontWeight: FontWeight.w600),
+                          style: AppType.label,
                         ),
                       ),
                     ],
@@ -227,22 +211,21 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: Space.x6),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           SizedBox(
             width: 40,
-            child: Text('$number',
-                style: const TextStyle(
-                    fontSize: 34, height: .95, fontWeight: FontWeight.w800)),
+            child: Text('$number', style: AppType.title),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppType.strong),
-                const SizedBox(height: 2),
+                const SizedBox(height: Space.x1),
                 Text(body, style: AppType.body.copyWith(color: p.soft)),
               ],
             ),

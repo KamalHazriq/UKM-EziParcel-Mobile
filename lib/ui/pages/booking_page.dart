@@ -108,21 +108,18 @@ class _BookingPageState extends State<BookingPage> {
               children: [
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                    padding: const EdgeInsets.fromLTRB(
+                        Space.page, 0, Space.page, Space.x8),
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(s.chooseTime, style: AppType.heading),
-                      ),
-                      const SizedBox(height: 6),
+                      Headline.page(s.chooseTime),
+                      const SizedBox(height: Space.x1),
                       Text('${widget.parcel.id}, ${s.dayName(now)}',
                           style: AppType.body.copyWith(color: p.soft)),
-                      const SizedBox(height: 8),
                       if (!upcoming.any(_isOpen))
                         StateMessage(title: s.noSlotsTitle, body: s.noSlotsBody)
                       else ...[
                         ..._groups(upcoming, s, p),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: Space.section),
                         ..._collector(s, p),
                       ],
                     ],
@@ -136,7 +133,7 @@ class _BookingPageState extends State<BookingPage> {
                           : () => _save(chosen),
                       child: _saving
                           ? const SizedBox.square(
-                              dimension: 22,
+                              dimension: 24,
                               child: CircularProgressIndicator(strokeWidth: 3))
                           : Text(chosen == null
                               ? s.pickATime
@@ -165,11 +162,11 @@ class _BookingPageState extends State<BookingPage> {
     return [
       for (final (name, group) in parts)
         if (group.isNotEmpty) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: Space.x6),
           Text(name, style: AppType.strong),
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.x2),
           LayoutBuilder(builder: (context, box) {
-            const gap = 8.0;
+            const gap = Space.x2;
             final columns = (box.maxWidth / 112).floor().clamp(2, 6);
             final width = (box.maxWidth - gap * (columns - 1)) / columns;
             return Wrap(
@@ -206,42 +203,39 @@ class _BookingPageState extends State<BookingPage> {
       enabled: enabled,
       label: '${s.time(slot.time)}, $status',
       excludeSemantics: true,
-      child: Material(
+      // Free times are outlined like every other button; full ones lie flat.
+      child: Pressable(
         color: selected
             ? p.booked.ground
             : enabled
-                ? p.fill
-                : p.ground,
+                ? p.ground
+                : p.fill,
+        ring: ink,
         shape: SlipBorder(
-          radius: 12,
-          cut: selected ? 18 : 12,
-          side: enabled ? BorderSide.none : BorderSide(color: p.line),
+          radius: Corner.control,
+          cut: selected ? Space.page : Space.x3,
+          side: selected || !enabled
+              ? BorderSide.none
+              : BorderSide(color: p.edge, width: 1.5),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled ? () => setState(() => _time = clock) : null,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.time(slot.time).split(' ').first,
-                  style: TextStyle(
-                    fontSize: 21,
-                    height: 1.15,
-                    fontWeight: enabled ? FontWeight.w600 : FontWeight.w400,
-                    color: ink,
-                    decoration:
-                        open ? null : TextDecoration.lineThrough,
-                  ),
+        onTap: enabled ? () => setState(() => _time = clock) : null,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.x3),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.time(slot.time).split(' ').first,
+                style: AppType.lead.copyWith(
+                  fontWeight: enabled ? null : FontWeight.w400,
+                  color: ink,
+                  decoration: open ? null : TextDecoration.lineThrough,
                 ),
-                Text(status,
-                    style: TextStyle(
-                        fontSize: 14,
-                        color: selected ? p.booked.soft : p.soft)),
-              ],
-            ),
+              ),
+              Text(status,
+                  style: AppType.small.copyWith(
+                      color: selected ? p.booked.soft : p.soft)),
+            ],
           ),
         ),
       ),
@@ -249,8 +243,8 @@ class _BookingPageState extends State<BookingPage> {
   }
 
   List<Widget> _collector(Strings s, Palette p) => [
-        Text(s.whoCollects, style: AppType.title),
-        const SizedBox(height: 12),
+        Headline(s.whoCollects),
+        const SizedBox(height: Space.x3),
         SegmentedButton<bool>(
           showSelectedIcon: false,
           expandedInsets: EdgeInsets.zero,
@@ -274,18 +268,21 @@ class _BookingPageState extends State<BookingPage> {
           child: !_proxy
               ? const SizedBox(width: double.infinity)
               : Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: TextField(
-                    controller: _name,
-                    focusNode: _nameFocus,
-                    enabled: !_saving,
-                    textCapitalization: TextCapitalization.words,
-                    onChanged: (_) => setState(() => _nameError = null),
-                    decoration: InputDecoration(
-                      labelText: s.collectorName,
-                      helperText: s.collectorHint,
-                      helperMaxLines: 2,
-                      errorText: _nameError,
+                  padding: const EdgeInsets.only(top: Space.x4),
+                  child: Labelled(
+                    s.collectorName,
+                    color: p.ink,
+                    child: TextField(
+                      controller: _name,
+                      focusNode: _nameFocus,
+                      enabled: !_saving,
+                      textCapitalization: TextCapitalization.words,
+                      onChanged: (_) => setState(() => _nameError = null),
+                      decoration: InputDecoration(
+                        helperText: s.collectorHint,
+                        helperMaxLines: 2,
+                        errorText: _nameError,
+                      ),
                     ),
                   ),
                 ),
@@ -295,14 +292,22 @@ class _BookingPageState extends State<BookingPage> {
 
 /// The two or three way switch used for booking and settings.
 ButtonStyle segmentStyle(Palette p) => ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
+      // Sets the height, the same 56 as a field: it ignores a minimum size.
+      padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: Space.x2, vertical: Space.x4)),
       textStyle: WidgetStatePropertyAll(
-          AppType.strong.copyWith(fontFamily: AppType.family, fontSize: 16)),
+          AppType.strong.copyWith(fontFamily: AppType.family)),
       backgroundColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.selected) ? p.booked.ground : p.ground),
       foregroundColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.selected) ? p.booked.ink : p.ink),
-      side: WidgetStatePropertyAll(BorderSide(color: p.line, width: 1.5)),
-      shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      // One outline is shared by all parts, so focus tints the part instead.
+      overlayColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.focused)
+              ? (states.contains(WidgetState.selected) ? p.booked.ink : p.ink)
+                  .withValues(alpha: .4)
+              : null),
+      side: WidgetStatePropertyAll(BorderSide(color: p.edge, width: 1.5)),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Corner.control))),
     );

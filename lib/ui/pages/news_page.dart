@@ -34,11 +34,11 @@ class _NewsPageState extends State<NewsPage> {
         stream: (repository) => repository.watchAnnouncements(),
         loading: const Center(child: CircularProgressIndicator()),
         builder: (context, posts) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+              Space.page, Space.x6, Space.page, Space.x8),
           children: [
-            Semantics(
-                header: true, child: Text(s.tabNews, style: AppType.heading)),
-            const SizedBox(height: 8),
+            Headline.page(s.tabNews),
+            const SizedBox(height: Space.x1),
             if (posts.isEmpty)
               StateMessage(title: s.noNewsTitle, body: s.noNewsBody),
             for (final post in posts)
@@ -74,13 +74,13 @@ class _Post extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.symmetric(vertical: Space.x6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Wrap(
-              spacing: 10,
-              runSpacing: 4,
+              spacing: Space.x2,
+              runSpacing: Space.x1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(when, style: AppType.small.copyWith(color: p.soft)),
@@ -88,25 +88,21 @@ class _Post extends StatelessWidget {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: p.ready.ground,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(Corner.tag),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: Space.x2),
                       child: Text(s.unread,
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: p.ready.ink)),
+                          style: AppType.label.copyWith(color: p.ready.ink)),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(post.title, style: AppType.title.copyWith(fontSize: 22)),
-            const SizedBox(height: 6),
+            const SizedBox(height: Space.x2),
+            Headline(post.title, style: AppType.lead),
+            const SizedBox(height: Space.x1),
             Text(post.body, style: AppType.body),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.x2),
             Text(post.author, style: AppType.small.copyWith(color: p.soft)),
           ],
         ),

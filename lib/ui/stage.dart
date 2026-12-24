@@ -59,14 +59,15 @@ class Stage extends StatelessWidget {
           child: SizedBox(
             width: 1080,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
+              padding: const EdgeInsets.symmetric(horizontal: Space.x8),
               child: Row(
                 children: [
                   if (screen.width >= 860) ...[
                     Expanded(
                       child: Center(
                         child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          padding: const EdgeInsets.symmetric(
+                              vertical: Space.x6),
                           child: const _StagePanel(),
                         ),
                       ),
@@ -121,35 +122,35 @@ class _StagePanelState extends State<_StagePanel> {
     const ink = TextStyle(color: Brand.navy);
     final button = OutlinedButton.styleFrom(
       foregroundColor: Brand.navy,
-      side: const BorderSide(color: Brand.navy, width: 1.5),
-    );
+    ).copyWith(
+        side: focusRing(
+            Brand.navy, const BorderSide(color: Brand.navy, width: 1.5)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         const BrandMark(size: 72, color: Brand.navy),
-        const SizedBox(height: 24),
-        Text('UKM EziParcel',
-            style: AppType.heading.merge(ink).copyWith(fontSize: 56)),
-        const SizedBox(height: 12),
+        const SizedBox(height: Space.x6),
+        Text('UKM EziParcel', style: AppType.display.merge(ink)),
+        const SizedBox(height: Space.x3),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Text(s.stageBody, style: AppType.body.merge(ink)),
         ),
         if (repository is DemoRepository) ...[
-          const SizedBox(height: 36),
+          const SizedBox(height: Space.section),
           Text(s.stageStaff, style: AppType.title.merge(ink)),
-          const SizedBox(height: 4),
+          const SizedBox(height: Space.x1),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Text(s.stageStaffBody, style: AppType.small.merge(ink)),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.x4),
           StreamBuilder<CounterHours?>(
             stream: repository.watchCounter(),
             builder: (context, _) => Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: Space.x2,
+              runSpacing: Space.x2,
               children: [
                 OutlinedButton(
                   style: button,
@@ -197,7 +198,7 @@ class _StagePanelState extends State<_StagePanel> {
           ),
         ],
         if (Links.app.isNotEmpty) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: Space.x6),
           Row(
             children: [
               QrImageView(
@@ -210,7 +211,7 @@ class _StagePanelState extends State<_StagePanel> {
                     dataModuleShape: QrDataModuleShape.square,
                     color: Brand.navy),
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: Space.x4),
               Expanded(
                 child:
                     Text(s.openOnPhone, style: AppType.strong.merge(ink)),

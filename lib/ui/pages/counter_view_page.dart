@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/models.dart';
 import '../../core/strings.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 
 /// The parcel ID as large as the screen allows, turned sideways so staff can
 /// read it across the counter.
@@ -28,7 +29,7 @@ class CounterViewPage extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(Space.x2),
                     child: IconButton(
                       tooltip: s.close,
                       color: Brand.navy,
@@ -39,30 +40,26 @@ class CounterViewPage extends StatelessWidget {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.x3),
                     child: RotatedBox(
                       quarterTurns: 1,
                       child: FittedBox(
                         child: Text(
                           view.parcel.id,
-                          style: const TextStyle(
-                            fontSize: 200,
-                            height: 1,
-                            letterSpacing: -6,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: AppType.hero,
                         ),
                       ),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(
+                      Space.page, Space.x4, Space.page, Space.x6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.sayThis, style: AppType.title),
-                      const SizedBox(height: 4),
+                      Headline(s.sayThis),
+                      const SizedBox(height: Space.x1),
                       Text(
                         [
                           view.parcel.name,
