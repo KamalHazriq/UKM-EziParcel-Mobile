@@ -32,7 +32,7 @@ class CounterViewPage extends StatelessWidget {
                     padding: const EdgeInsets.all(Space.x2),
                     child: IconButton(
                       tooltip: s.close,
-                      color: Brand.navy,
+                      style: iconOn(Brand.navy),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),

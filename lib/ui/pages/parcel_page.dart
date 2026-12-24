@@ -139,8 +139,7 @@ class _ParcelPageState extends State<ParcelPage> {
       BuildContext context, ParcelView view, Field field, Strings s) {
     final saved = AppScope.of(context).isSaved(widget.trackingNo);
     final booking = view.appointment;
-    final icon = IconButton.styleFrom(foregroundColor: field.ink)
-        .copyWith(side: focusRing(field.ink));
+    final icon = iconOn(field.ink);
     return SweepField(
       color: field.ground,
       child: SafeArea(

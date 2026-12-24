@@ -93,6 +93,18 @@ void main() {
       });
     }
     expect(checked, greaterThan(1), reason: screen);
+
+    // The ring a keyboard user sees, on whatever the button sits on.
+    for (final button in find.byType(IconButton).evaluate()) {
+      final ring = ((button.widget as IconButton).style?.side ??
+              Theme.of(button).iconButtonTheme.style!.side!)
+          .resolve({WidgetState.focused})!;
+      expect(
+          contrast(ring.color,
+              behind(tester.getRect(find.byElementPredicate((e) => e == button)))),
+          greaterThanOrEqualTo(3),
+          reason: 'Focus ring of an icon button on $screen');
+    }
   }
 
   test('controls stand out from the page', () {

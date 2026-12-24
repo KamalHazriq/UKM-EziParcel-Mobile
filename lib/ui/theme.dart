@@ -159,6 +159,10 @@ WidgetStateProperty<BorderSide?> focusRing(Color color, [BorderSide? rest]) =>
             ? BorderSide(color: color, width: 3)
             : rest);
 
+/// An icon button on a surface that keeps its colour in both themes.
+ButtonStyle iconOn(Color ink) => IconButton.styleFrom(foregroundColor: ink)
+    .copyWith(side: focusRing(ink));
+
 ThemeData buildTheme(Brightness brightness) {
   final p = brightness == Brightness.light ? Palette.light : Palette.dark;
   final scheme = ColorScheme.fromSeed(

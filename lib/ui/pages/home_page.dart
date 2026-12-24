@@ -201,8 +201,8 @@ class _HomePageState extends State<HomePage> {
                         : IconButton(
                             tooltip: s.paste,
                             onPressed: _paste,
-                            icon: const Icon(Icons.content_paste,
-                                color: Brand.navy),
+                            style: iconOn(Brand.navy),
+                            icon: const Icon(Icons.content_paste),
                           ),
                   ),
                 ),
