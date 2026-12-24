@@ -11,6 +11,7 @@ import 'pages/news_page.dart';
 import 'pages/parcel_page.dart';
 import 'pages/settings_page.dart';
 import 'theme.dart';
+import 'widgets/common.dart';
 
 /// The four tabs of the new design.
 class AppShell extends StatefulWidget {
@@ -103,6 +104,11 @@ class _TabBar extends StatelessWidget {
       (Icons.campaign_outlined, Icons.campaign, s.tabNews),
       (Icons.settings_outlined, Icons.settings, s.tabSettings),
     ];
+    // All names share one size, as large as lets the longest of them, 89 wide,
+    // fit its quarter of the bar.
+    final scaler = MediaQuery.textScalerOf(context).clamp(
+        maxScaleFactor:
+            (MediaQuery.sizeOf(context).width / tabs.length / 89).clamp(0, 1.2));
     return Material(
       color: p.ground,
       shape: Border(top: BorderSide(color: p.line)),
@@ -121,43 +127,38 @@ class _TabBar extends StatelessWidget {
                         ? '$label, $unread ${s.unread.toLowerCase()}'
                         : label,
                     excludeSemantics: true,
-                    child: InkWell(
+                    child: Pressable(
+                      ring: p.ink,
                       onTap: () => onSelect(i),
                       child: Column(
                         children: [
                           // The active tab hangs from the edge by a piece of
                           // the logo's ribbon.
                           CustomPaint(
-                            size: const Size(36, 5),
+                            size: const Size(36, 4),
                             painter:
                                 _TabRibbon(i == current ? p.ink : null),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: Space.x2),
+                          // A dot: a number this small would not be readable.
                           Badge(
                             isLabelVisible: i == 2 && unread > 0,
                             backgroundColor: p.alert,
-                            textColor: p.ground,
-                            label: Text('$unread'),
+                            smallSize: 10,
                             child: Icon(
                               i == current ? activeIcon : icon,
-                              size: 25,
+                              size: 24,
                               color: i == current ? p.ink : p.soft,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: Space.x1),
                           Text(
                             label,
                             maxLines: 1,
-                            textScaler: MediaQuery.textScalerOf(context)
-                                .clamp(maxScaleFactor: 1.2),
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.2,
-                              fontWeight: i == current
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              color: i == current ? p.ink : p.soft,
-                            ),
+                            textScaler: scaler,
+                            style: i == current
+                                ? AppType.label.copyWith(color: p.ink)
+                                : AppType.small.copyWith(color: p.soft),
                           ),
                         ],
                       ),

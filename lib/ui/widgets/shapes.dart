@@ -2,12 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 /// The ribbon in the EziParcel "P" ends in 45° cuts. The same cut marks the
 /// corner of a parcel slip and the ends of the progress ribbon.
 
 /// Rounded on three corners, cut at 45° on the top right.
 class SlipBorder extends OutlinedBorder {
-  const SlipBorder({super.side, this.radius = 18, this.cut = 30});
+  const SlipBorder({super.side, this.radius = Corner.slip, this.cut = 32});
 
   final double radius;
   final double cut;
@@ -79,25 +81,22 @@ class ProgressRibbon extends StatelessWidget {
                 : const Duration(milliseconds: 600),
             curve: Curves.easeInOutCubic,
             builder: (context, value, _) => CustomPaint(
-              size: const Size(double.infinity, 14),
+              size: const Size(double.infinity, 12),
               painter: _RibbonPainter(
                   value, labels.length, ink, ink.withValues(alpha: .2)),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.x2),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (i, label) in labels.indexed)
                 Expanded(
                   child: Text(
                     label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.2,
-                      fontWeight:
-                          i < reached ? FontWeight.w600 : FontWeight.w400,
-                      color: i < reached ? ink : soft,
-                    ),
+                    style: i < reached
+                        ? AppType.label.copyWith(color: ink)
+                        : AppType.small.copyWith(color: soft),
                   ),
                 ),
             ],

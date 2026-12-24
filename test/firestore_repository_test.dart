@@ -566,6 +566,55 @@ void main() {
     expect(await _free('s13'), 1);
   });
 
+  test('a leftover booking cannot free a place today', () async {
+    final b = (await view(other, 'DHL145')).parcel;
+    await other.book(b, await slot('14:00'), collector: 'B');
+    // Mine is from two days ago, for the same time.
+    final a = (await view(mine, 'SPX142')).parcel;
+    await mine.cancel(
+        a, await mine.book(a, await slot('13:00'), collector: 'A'));
+    await _put('janjitemu/lama', {
+      'bungkusanID': 'B0142',
+      'nama_bungkusan': 'NURUL AIN',
+      'masa_jt': '14:00',
+      'wakil_jt': 'A',
+      'pelajar': phone.auth.currentUser!.uid,
+      'bungkusan_dok': 'B0142',
+      'slot_dok': 'semalam',
+      'created_at': DateTime.now().subtract(const Duration(days: 2)),
+    });
+    await _put('bungkusan/B0142', {
+      'bungkusanID': 'B0142',
+      'no_pengesanan': 'SPX142',
+      'nama_bungkusan': 'NURUL AIN',
+      'status_bungkusan': 'Sila Ambil',
+      'janji_dok': 'lama',
+    });
+
+    final db = phone.db;
+    void drop(Transaction tx) => tx
+      ..delete(db.doc('janjitemu/lama'))
+      ..update(
+          db.doc('bungkusan/B0142'), {'status_bungkusan': 'Sedia Diambil'});
+    await expectLater(
+        db.runTransaction((tx) async {
+          drop(tx);
+          tx.update(db.doc('slot_jt/s14'), {
+            'slots': [
+              {'status': 'kosong'}
+            ],
+            'janji_dok': 'lama',
+            'janji_tempat': 0,
+          });
+        }),
+        throwsA(isA<FirebaseException>()
+            .having((e) => e.code, 'code', 'permission-denied')));
+    expect(await _free('s14'), 0);
+    // Dropping it without touching the slot is fine.
+    await db.runTransaction((tx) async => drop(tx));
+    expect(await _status('B0142'), 'Sedia Diambil');
+  });
+
   test('a slot from another day cannot be booked', () async {
     await _put('slot_jt/s13', {
       'tarikh': toStaffDay(DateTime.now().subtract(const Duration(days: 1))),

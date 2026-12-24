@@ -130,6 +130,22 @@ download `ukm-eziparcel-apk`.
 Both designs read and write through `ParcelRepository`. `FirestoreRepository` is
 the real database and `DemoRepository` is the sample data.
 
+## Design rules
+
+Set in `lib/ui/theme.dart` and used by every screen of the new design.
+
+| Rule | Value |
+| --- | --- |
+| Text sizes | 14, 17, 20, 28, 40, 56 and 112. From 14 to 20 to 28 and so on, each step is √2 larger, the ratio between A5 and A4 paper |
+| Weights | 400 to read, 600 to act on, 800 to find |
+| Spacing | Steps of 4. Related things sit closer than unrelated ones |
+| Controls | 56 high for fields, switches and main buttons, 48 for the rest. Nothing you tap is smaller |
+| Contrast | Text at least 4.5 to 1 (3 to 1 when large), outlines of controls at least 3 to 1 |
+| Keyboard | A solid ring shows where you are |
+
+`test/design_test.dart` opens every screen in light and dark and fails when text
+is off the scale or too faint, or something you tap is too small.
+
 ## Built with
 
 Flutter, Dart and Firebase (Cloud Firestore, Storage and Authentication).

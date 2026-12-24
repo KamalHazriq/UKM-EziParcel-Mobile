@@ -4,6 +4,7 @@ import '../../core/app_state.dart';
 import '../../core/models.dart';
 import '../../core/strings.dart';
 import '../theme.dart';
+import 'common.dart';
 import 'shapes.dart';
 
 Field fieldFor(Palette p, ParcelPhase phase) => switch (phase) {
@@ -33,54 +34,44 @@ class ParcelSlip extends StatelessWidget {
     final booking = view.appointment;
     final at = booking?.at(now);
 
-    return Material(
+    return Pressable(
       color: field.ground,
       shape: const SlipBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18, quiet ? 14 : 16, 18, quiet ? 14 : 18),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.phase(view.phase),
-                        style: AppType.strong
-                            .copyWith(fontSize: 15, color: field.ink)),
-                    const SizedBox(height: 2),
-                    Text(
-                      view.parcel.id,
-                      style: TextStyle(
-                        fontSize: quiet ? 28 : 46,
-                        height: 1.05,
-                        letterSpacing: quiet ? -.5 : -1.5,
-                        fontWeight: FontWeight.w800,
-                        color: field.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(view.parcel.trackingNo,
-                        style: AppType.small.copyWith(color: field.soft)),
-                  ],
-                ),
+      ring: field.ink,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.x4),
+        // The countdown and the tracking number share the last line.
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.phase(view.phase),
+                      style: AppType.strong.copyWith(color: field.ink)),
+                  Text(view.parcel.id,
+                      style: (quiet ? AppType.title : AppType.heading)
+                          .copyWith(color: field.ink)),
+                  const SizedBox(height: Space.x1),
+                  Text(view.parcel.trackingNo,
+                      style: AppType.small.copyWith(color: field.soft)),
+                ],
               ),
-              if (at != null)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const SizedBox(height: 16),
-                    Text(s.time(at),
-                        style: AppType.strong
-                            .copyWith(fontSize: 20, color: field.ink)),
-                    Text(s.bookingCountdown(at, now),
-                        style: AppType.small.copyWith(color: field.soft)),
-                  ],
-                ),
-            ],
-          ),
+            ),
+            if (at != null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(s.time(at),
+                      style: AppType.lead.copyWith(color: field.ink)),
+                  const SizedBox(height: Space.x1),
+                  Text(s.bookingCountdown(at, now),
+                      style: AppType.small.copyWith(color: field.soft)),
+                ],
+              ),
+          ],
         ),
       ),
     );
@@ -102,7 +93,8 @@ class PendingSlip extends StatelessWidget {
       color: p.ground,
       shape: SlipBorder(side: BorderSide(color: p.line, width: 1.5)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 30, 12),
+        padding: const EdgeInsets.fromLTRB(
+            Space.x4, Space.x3, Space.x8, Space.x3),
         child: Row(
           children: [
             Expanded(

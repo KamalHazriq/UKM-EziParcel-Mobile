@@ -24,7 +24,8 @@ class SettingsPage extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+        padding: const EdgeInsets.fromLTRB(
+            Space.page, Space.x6, Space.page, Space.section),
         children: [
           if (showBack)
             Align(
@@ -38,8 +39,7 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
             ),
-          Semantics(
-              header: true, child: Text(s.tabSettings, style: AppType.heading)),
+          Headline.page(s.tabSettings),
           _Heading(s.designTitle, s.designBody),
           Row(
             children: [
@@ -51,7 +51,7 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => state.setDesign(AppDesign.modern),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: Space.x3),
               Expanded(
                 child: _DesignChoice(
                   label: s.designOriginal,
@@ -115,7 +115,7 @@ class SettingsPage extends StatelessWidget {
                       }
                     },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: Space.x2),
             Text(
               state.source == DataSource.demo ? s.dataDemoBody : s.dataLiveBody,
               style: AppType.small.copyWith(color: p.soft),
@@ -123,7 +123,7 @@ class SettingsPage extends StatelessWidget {
           ] else
             _Heading(s.dataTitle, s.dataDemoBody),
           if (state.repository.isDemo) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.x3),
             OutlinedButton(
               onPressed: () {
                 state.resetDemo();
@@ -151,13 +151,13 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 32, bottom: 12),
+        padding: const EdgeInsets.only(top: Space.section, bottom: Space.x3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(header: true, child: Text(title, style: AppType.title)),
+            Headline(title),
             if (body != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: Space.x1),
               Text(body!,
                   style: AppType.small
                       .copyWith(color: Palette.of(context).soft)),
@@ -174,7 +174,9 @@ class _LinkRow extends StatelessWidget {
   final String url;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Pressable(
+        ring: Palette.of(context).ink,
+        ringOutside: true,
         onTap: () async {
           try {
             await launchUrl(Uri.parse(url),
@@ -213,24 +215,28 @@ class _DesignChoice extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
+      child: Pressable(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        ring: p.ink,
+        ringOutside: true,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Corner.slip)),
         child: Column(
           children: [
             Container(
-              height: 190,
+              height: 192,
               foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(Corner.slip),
                 border: Border.all(
-                  color: selected ? p.ink : p.line,
+                  color: selected ? p.ink : p.edge,
                   width: selected ? 3 : 1.5,
                 ),
               ),
               child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16), child: preview),
+                  borderRadius: BorderRadius.circular(Corner.slip),
+                  child: preview),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Space.x1),
             SizedBox(
               height: 40,
               child: Row(
@@ -243,7 +249,7 @@ class _DesignChoice extends StatelessWidget {
                     size: 20,
                     color: selected ? p.ink : p.soft,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Space.x2),
                   Text(label, style: AppType.strong),
                 ],
               ),
@@ -270,8 +276,8 @@ class _NewPreview extends StatelessWidget {
               color: color, shape: const SlipBorder(radius: 6, cut: 11)),
           child: Text(id,
               textScaler: TextScaler.noScaling,
-              style: TextStyle(
-                  fontSize: 17, fontWeight: FontWeight.w800, color: ink)),
+              style: AppType.strong
+                  .copyWith(fontWeight: FontWeight.w800, color: ink)),
         );
     return ColoredBox(
       color: Colors.white,
